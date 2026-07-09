@@ -32,6 +32,7 @@ def minigames = [
         "dance_floor",
         "deadline",
         "dragon_escape",
+        "dragons",
         "eggventure",
         "fine_tuning",
         "glowing_bomb",
