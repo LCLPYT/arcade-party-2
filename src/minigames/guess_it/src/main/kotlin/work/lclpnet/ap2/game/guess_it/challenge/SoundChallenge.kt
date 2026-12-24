@@ -8,7 +8,6 @@ import net.minecraft.network.protocol.game.ClientboundStopSoundPacket
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundSource
-import net.minecraft.util.Mth
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.guess_it.data.*
 import work.lclpnet.ap2.game.guess_it.util.OptionMaker
@@ -85,11 +84,11 @@ class SoundChallenge(
     }
 
     private fun randomizePitch() {
-        val keyOffset = Mth.clamp(12f, 0f, 24f)
+        val keyOffset = 12f.coerceIn(0f, 24f)
         val key = random.nextFloat(keyOffset)
 
         pitch = 2.0.pow(((key - keyOffset * 0.5) / keyOffset)).toFloat()
-        pitch = Mth.clamp(pitch, 0.5f, 2f)
+        pitch = pitch.coerceIn(0.5f, 2f)
     }
 
     private fun playSound() {

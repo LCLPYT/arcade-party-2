@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.tags.ItemTags
 import net.minecraft.tags.TagKey
-import net.minecraft.util.Mth
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -75,7 +74,7 @@ class CCFuel(
         val upperBound = fuelPerSecond * 5
 
         for (item in fuel.keys.toList()) {
-            fuel.put(item, Mth.clamp(fuel.getInt(item), lowerBound, upperBound))
+            fuel.put(item, fuel.getInt(item).coerceIn(lowerBound, upperBound))
         }
     }
 

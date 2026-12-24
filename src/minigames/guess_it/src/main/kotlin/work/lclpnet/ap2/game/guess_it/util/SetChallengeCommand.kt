@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.game.guess_it.util
 
 import com.mojang.brigadier.context.CommandContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
@@ -16,7 +17,7 @@ class SetChallengeCommand(
 
     override fun register(commands: CommandRegistrar) {
         val root = Commands.literal("ap2:set_challenge")
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 
         for (challenge in manager.getChallenges()) {
             val node = Commands.literal(challenge.id())

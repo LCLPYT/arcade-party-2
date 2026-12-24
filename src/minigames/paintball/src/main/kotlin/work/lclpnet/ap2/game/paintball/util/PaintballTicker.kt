@@ -202,13 +202,13 @@ class PaintballTicker(
 
         paintGunManager.sniperCharge.reset(player)
 
-        SoundHelper.playSoundAt(player, SoundEvents.HONEY_BLOCK_PLACE, SoundSource.PLAYERS, 0.4f, 1.2f)
+        SoundHelper.playSoundAt(player, SoundEvents.HONEY_BLOCK.placeSound().orElseThrow().value(), SoundSource.PLAYERS, 0.4f, 1.2f)
     }
 
     private fun onStopDiving(player: ServerPlayer, entry: Entry) {
         entry.diving = false
 
-        SoundHelper.playSoundAt(player, SoundEvents.HONEY_BLOCK_PLACE, SoundSource.PLAYERS, 0.4f, 0.8f)
+        SoundHelper.playSoundAt(player, SoundEvents.HONEY_BLOCK.placeSound().orElseThrow().value(), SoundSource.PLAYERS, 0.4f, 0.8f)
     }
 
     private fun tickWallClimbing(player: ServerPlayer): BlockState? {

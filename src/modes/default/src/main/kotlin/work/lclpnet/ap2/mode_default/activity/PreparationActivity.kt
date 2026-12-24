@@ -1,15 +1,17 @@
 package work.lclpnet.ap2.mode_default.activity
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.ChatFormatting
-import net.minecraft.commands.Commands
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.numbers.StyledFormat
@@ -138,10 +140,13 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
                 val assets = async { loadAssets() }
 
                 assets.await()
-                val res = setup.await()
+                (val world, val map) = setup.await()
 
-                onReady(res.world, res.map)
+                onReady(world, map)
             } catch (t: Throwable) {
+                if (t is CancellationException) {
+                    ensureActive()
+                }
                 args.miniGameArgs.logger.error("Failed to setup preparation activity", t)
             }
         }
@@ -252,6 +257,9 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
                 try {
                     args.miniGameArgs.mapFacade.reloadMaps(gameId)
                 } catch (err: Throwable) {
+                    if (err is CancellationException) {
+                        ensureActive()
+                    }
                     args.miniGameArgs.logger.error("Failed to reload maps for {}", gameId, err)
                 }
             }
@@ -727,7 +735,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         }
 
         PlayerInteractionHooks.USE_ITEM.registerWith(hooks) { player, _, hand ->
-            if (player !is ServerPlayer || !Commands.LEVEL_GAMEMASTERS.check(server.getProfilePermissions(player.nameAndId()))) {
+            if (player !is ServerPlayer || !CommandPermissionLevels.LEVEL_GAMEMASTERS.check(server.getProfilePermissions(player.nameAndId()))) {
                 return@registerWith InteractionResult.PASS
             }
 
@@ -792,7 +800,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     private fun giveAdminItems(player: ServerPlayer) {
         val server = getServer()
 
-        if (!Commands.LEVEL_GAMEMASTERS.check(server.getProfilePermissions(player.nameAndId()))) return
+        if (!CommandPermissionLevels.LEVEL_GAMEMASTERS.check(server.getProfilePermissions(player.nameAndId()))) return
 
         player.inventory.setItem(0, ItemStack(Items.TOTEM_OF_UNDYING).apply {
             val label = Component.literal("Select Game")

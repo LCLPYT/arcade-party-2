@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.task_rush
 
 import com.mojang.brigadier.context.CommandContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
@@ -13,7 +14,7 @@ class SetTaskCommand(private val manager: TaskManager) : KibuCommand {
 
     override fun register(commands: CommandRegistrar) {
         val root = Commands.literal("ap2:set_task")
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 
         for (task in manager.allTasks) {
             root.then(

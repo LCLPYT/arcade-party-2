@@ -28,7 +28,7 @@
     "java": ">=${java_version}",
     "ap2-lib": "*",
     "mg-lobby": "*",
-    "kibu": "*",
+    "kibu": ">=0.162.0",
     "notica": "*",
     "combat-control": "*",
     "fantasy": "*",

@@ -1,6 +1,6 @@
 package work.lclpnet.ap2.mode_default.util
 
-import net.minecraft.commands.Commands
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
@@ -60,5 +60,5 @@ class OptionChooser<T>(
 private fun isGameMaster(player: ServerPlayer): Boolean {
     val server = player.level().server
 
-    return Commands.LEVEL_GAMEMASTERS.check(server.getProfilePermissions(player.nameAndId()))
+    return CommandPermissionLevels.LEVEL_GAMEMASTERS.check(server.getProfilePermissions(player.nameAndId()))
 }

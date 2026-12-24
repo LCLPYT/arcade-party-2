@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.game.eggventure
 
 import com.mojang.brigadier.context.CommandContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.core.component.DataComponents
@@ -17,7 +18,7 @@ class DebugEggsCommand(private val logger: Logger) : KibuCommand {
     override fun register(registrar: CommandRegistrar) {
         registrar.registerCommand(
             Commands.literal("ap2:eggs")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .executes(::showEggsInventory)
         )
     }

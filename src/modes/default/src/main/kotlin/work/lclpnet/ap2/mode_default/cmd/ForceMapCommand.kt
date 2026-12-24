@@ -1,9 +1,11 @@
 package work.lclpnet.ap2.mode_default.cmd
 
 import com.mojang.brigadier.context.CommandContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.IdentifierArgument
+import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
 import work.lclpnet.ap2.game.MiniGame
 import work.lclpnet.ap2.impl.map.MapFacade
@@ -22,10 +24,10 @@ class ForceMapCommand(
     }
 
     private fun command() = Commands.literal("forcemap")
-        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
         .then(
             Commands.argument("mapId", IdentifierArgument.id())
-                .suggests(MapSuggestionProvider(mapFacade, gameSupplier))
+                .suggests(SuggestionProviders.serverOnly(MapSuggestionProvider(mapFacade, gameSupplier)))
                 .executes { ctx -> forceMap(ctx) }
         )
 

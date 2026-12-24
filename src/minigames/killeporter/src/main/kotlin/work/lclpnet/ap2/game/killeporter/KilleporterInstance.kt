@@ -136,7 +136,7 @@ class KilleporterInstance(
 
         BlockModificationHooks.PLACE_FLUID.registerWith(hooks) { _, pos, entity, fluid ->
             val minDistSq = 6.0 * 6.0
-            entity is ServerPlayer && fluid.isSame(Fluids.LAVA) && players().any {
+            entity is ServerPlayer && fluid == Fluids.LAVA && players().any {
                 it != entity && it.distanceToSqr(Vec3.atCenterOf(pos)) < minDistSq
             }
         }

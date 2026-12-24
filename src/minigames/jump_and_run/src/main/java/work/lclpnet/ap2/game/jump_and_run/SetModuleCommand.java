@@ -1,12 +1,16 @@
 package work.lclpnet.ap2.game.jump_and_run;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 import work.lclpnet.ap2.game.jump_and_run.gen.JumpAndRun;
 import work.lclpnet.ap2.game.jump_and_run.gen.JumpModule;
@@ -31,13 +35,13 @@ public class SetModuleCommand implements KibuCommand {
     @Override
     public void register(CommandRegistrar registrar) {
         registrar.registerCommand(literal("ap2:set_module")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(argument("module", StringArgumentType.string())
-                        .suggests(this::suggestMaps)
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                .then(argument("module", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(this::suggestMaps))
                         .executes(this::setMap)));
     }
 
-    private CompletableFuture<Suggestions> suggestMaps(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
+    private CompletableFuture<Suggestions> suggestMaps(MinecraftServer server, CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder) {
         for (JumpModule module : jumpAndRun.availableModules()) {
             builder.suggest(module.path());
         }
@@ -46,7 +50,7 @@ public class SetModuleCommand implements KibuCommand {
     }
 
     private int setMap(CommandContext<CommandSourceStack> ctx) {
-        String path = StringArgumentType.getString(ctx, "module");
+        String path = StringArgument.getString(ctx, "module");
 
         JumpModule module = jumpAndRun.availableModules().stream()
                 .filter(m -> m.path().equals(path))

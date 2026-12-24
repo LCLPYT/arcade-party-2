@@ -1,11 +1,12 @@
 package work.lclpnet.ap2.mode_default.cmd
 
-import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.context.CommandContext
 import net.minecraft.ChatFormatting
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
+import net.minecraft.commands.arguments.IntegerArgument
 import net.minecraft.server.level.ServerPlayer
 import work.lclpnet.ap2.game.data.type.PlayerRef.Companion.create
 import work.lclpnet.ap2.mode_default.util.ScoreManager
@@ -22,7 +23,7 @@ class ScoreCommand(
     override fun register(registrar: CommandRegistrar) {
         registrar.registerCommand(
             Commands.literal("score")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(
                     Commands.literal("get")
                         .executes { ctx -> getScoreSelf(ctx) }
@@ -34,7 +35,7 @@ class ScoreCommand(
                 .then(
                     Commands.literal("set")
                         .then(
-                            Commands.argument("amount", IntegerArgumentType.integer(0))
+                            Commands.argument("amount", IntegerArgument.integer(0))
                                 .executes { ctx -> setScoreSelf(ctx) }
                                 .then(
                                     Commands.argument("targets", EntityArgument.players())
@@ -45,7 +46,7 @@ class ScoreCommand(
                 .then(
                     Commands.literal("add")
                         .then(
-                            Commands.argument("amount", IntegerArgumentType.integer(0))
+                            Commands.argument("amount", IntegerArgument.integer(0))
                                 .executes { ctx -> addScoreSelf(ctx) }
                                 .then(
                                     Commands.argument("targets", EntityArgument.players())
@@ -58,28 +59,28 @@ class ScoreCommand(
 
     private fun addScoreSelf(ctx: CommandContext<CommandSourceStack>): Int {
         val player = ctx.getSource().playerOrException
-        val amount = IntegerArgumentType.getInteger(ctx, "amount")
+        val amount = IntegerArgument.getInteger(ctx, "amount")
 
         return addScoreFor(ctx, listOf(player), amount)
     }
 
     private fun addScore(ctx: CommandContext<CommandSourceStack>): Int {
         val players = EntityArgument.getPlayers(ctx, "targets")
-        val amount = IntegerArgumentType.getInteger(ctx, "amount")
+        val amount = IntegerArgument.getInteger(ctx, "amount")
 
         return addScoreFor(ctx, players, amount)
     }
 
     private fun setScoreSelf(ctx: CommandContext<CommandSourceStack>): Int {
         val player = ctx.getSource().playerOrException
-        val amount = IntegerArgumentType.getInteger(ctx, "amount")
+        val amount = IntegerArgument.getInteger(ctx, "amount")
 
         return setScoreFor(ctx, listOf(player), amount)
     }
 
     private fun setScore(ctx: CommandContext<CommandSourceStack>): Int {
         val players = EntityArgument.getPlayers(ctx, "targets")
-        val amount = IntegerArgumentType.getInteger(ctx, "amount")
+        val amount = IntegerArgument.getInteger(ctx, "amount")
 
         return setScoreFor(ctx, players, amount)
     }

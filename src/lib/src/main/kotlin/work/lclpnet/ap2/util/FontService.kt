@@ -191,7 +191,7 @@ class FontService(private val assetManager: AssetManager, private val logger: Lo
     /** The rendered width of [component] in pixels, honoring bold styling of each part. */
     fun width(component: Component): Float {
         var acc = 0f
-        component.visit({ style: Style, text: String ->
+        component.visitUnbounded({ style: Style, text: String ->
             acc += width(text, style.isBold)
             Optional.empty<Any>()
         }, Style.EMPTY)

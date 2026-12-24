@@ -5,6 +5,7 @@ import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.ext.mc.unbreakable
 import work.lclpnet.ap2.impl.util.ItemHelper.getLeatherArmor
 

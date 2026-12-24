@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.api.actor
 
 import com.mojang.serialization.Codec
+import com.mojang.serialization.DataResult
 import com.mojang.serialization.MapCodec
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
@@ -95,7 +96,10 @@ class ActorManager : Tickable {
                             NbtOps.INSTANCE.mapBuilder()
                         )
                             .build(actorInfo.nbt)
-                            .map { it as? CompoundTag }
+                            .flatMap { tag ->
+                                (tag as? CompoundTag)?.let { DataResult.success(it) }
+                                    ?: DataResult.error { "Encoded actor info is not a compound tag" }
+                            }
                     }
                 }
             )
@@ -125,7 +129,7 @@ class ActorManager : Tickable {
             if (data != null) {
                 actorNbt = data.encode<Tag>(NbtOps.INSTANCE, actorCompound)
                     .map { elem ->
-                        elem as? CompoundTag
+                        elem as? CompoundTag ?: actorCompound
                     }
                     .resultOrPartial { logger.error("Encoding actor data for $id: $it") }
                     .orElse(actorCompound)!!

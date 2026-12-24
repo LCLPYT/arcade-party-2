@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
-import net.minecraft.util.Mth
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.effect.MobEffectInstance
@@ -135,7 +134,7 @@ class HotPotatoInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: Gam
             t = 0
             i--
 
-            bossBar.setProgress(Mth.clamp(i.toFloat() / DURATION_SECONDS, 0f, 1f))
+            bossBar.setProgress((i.toFloat() / DURATION_SECONDS).coerceIn(0f, 1f))
 
             if (i > 0) {
                 spawnFirework(FireworkExplosion(

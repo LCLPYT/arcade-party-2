@@ -105,7 +105,7 @@ class TripWireItem(
 
         if (team != null) {
             playSoundFor(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, pos, activateVolume, activatePitch, team.players)
-            playSoundFor(SoundEvents.IRON_PLACE, SoundSource.PLAYERS, pos, placeVolume, placePitch, team.players)
+            playSoundFor(SoundEvents.IRON.placeSound().orElseThrow().value(), SoundSource.PLAYERS, pos, placeVolume, placePitch, team.players)
         } else {
             playSound(player, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, pos, activateVolume, activatePitch)
             playSound(player, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, pos, placeVolume, placePitch)

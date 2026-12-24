@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import lombok.Getter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import work.lclpnet.ap2.impl.util.debug.DebugController;
@@ -45,7 +44,7 @@ public class CheckpointManager {
     }
 
     public boolean grantCheckpoint(ServerPlayer player, int grant) {
-        grant = Mth.clamp(grant, 0, checkpoints.size() - 1);
+        grant = Math.clamp(grant, 0, checkpoints.size() - 1);
 
         UUID uuid = player.getUUID();
         Checkpoint current = playerCheckpoints.get(uuid);

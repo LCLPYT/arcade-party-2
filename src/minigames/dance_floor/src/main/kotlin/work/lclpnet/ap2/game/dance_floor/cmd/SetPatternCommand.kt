@@ -1,11 +1,13 @@
 package work.lclpnet.ap2.game.dance_floor.cmd
 
-import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
 import work.lclpnet.ap2.game.dance_floor.BlockRandomizer
 import work.lclpnet.ap2.game.dance_floor.Pattern
@@ -21,10 +23,10 @@ class SetPatternCommand(
     override fun register(registrar: CommandRegistrar) {
         registrar.registerCommand(
             Commands.literal("ap2:set_pattern")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(
-                    Commands.argument("pattern", StringArgumentType.word())
-                        .suggests { _, builder -> availablePatterns(builder) }
+                    Commands.argument("pattern", StringArgument.word())
+                        .suggests(SuggestionProviders.serverOnly { _, _, builder -> availablePatterns(builder) })
                         .executes(this::setPattern)))
     }
 
@@ -37,7 +39,7 @@ class SetPatternCommand(
     }
 
     private fun setPattern(ctx: CommandContext<CommandSourceStack>): Int {
-        val id = StringArgumentType.getString(ctx, "pattern")
+        val id = StringArgument.getString(ctx, "pattern")
 
         val pattern = randomizer.patternsById[id]
 

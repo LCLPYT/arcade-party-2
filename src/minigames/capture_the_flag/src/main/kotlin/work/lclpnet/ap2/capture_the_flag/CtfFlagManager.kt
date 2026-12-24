@@ -1,9 +1,7 @@
 package work.lclpnet.ap2.capture_the_flag
 
-import io.ktor.http.content.TextContent
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.network.chat.TextColor
-import net.minecraft.network.protocol.game.ServerPacketListener
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent

@@ -1,12 +1,13 @@
 package work.lclpnet.ap2.game.guess_it.challenge
 
-import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.world.level.block.Blocks
@@ -151,8 +152,8 @@ class BlockCountChallenge<S>(
 
     override fun provideInitCommand(node: LiteralArgumentBuilder<CommandSourceStack>, init: Challenge.Initializer) {
         node.then(
-            argument("shape", StringArgumentType.word())
-                .suggests { _, builder -> suggestShapes(builder) }
+            argument("shape", StringArgument.word())
+                .suggests(SuggestionProviders.serverOnly { _, _, builder -> suggestShapes(builder) })
                 .executes { ctx -> setShape(ctx, init) }
         )
     }
@@ -166,7 +167,7 @@ class BlockCountChallenge<S>(
     }
 
     private fun setShape(ctx: CommandContext<CommandSourceStack>, init: Challenge.Initializer): Int {
-        val str = StringArgumentType.getString(ctx, "shape")
+        val str = StringArgument.getString(ctx, "shape")
 
         if (!shapeManager.getShapes().contains(str)) {
             ctx.source.sendFailure(Component.literal("Unknown shape \"$str\""))

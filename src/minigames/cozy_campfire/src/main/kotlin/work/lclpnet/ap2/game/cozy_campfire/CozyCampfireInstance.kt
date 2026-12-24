@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
-import net.minecraft.util.Mth
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.gamerules.GameRules
 import net.minecraft.world.scores.Team.CollisionRule
@@ -313,6 +312,6 @@ private class CampfireFuel(initial: Int) {
 
     fun percent(): Float {
         if (max == 0) return 0f
-        return Mth.clamp(count.toFloat() / max, 0f, 1f)
+        return (count.toFloat() / max).coerceIn(0f, 1f)
     }
 }

@@ -36,6 +36,7 @@ import work.lclpnet.ap2.api.stats.Stat
 import work.lclpnet.ap2.api.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.hooks
 import work.lclpnet.ap2.ext.mc.isOf
+import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.ext.players
 import work.lclpnet.ap2.ext.scheduler
 import work.lclpnet.ap2.ext.translations
@@ -242,7 +243,7 @@ class EggventureInstance(
                 continue
             }
 
-            val rotation = state.getValueOrElse(SkullBlock.ROTATION, 0)
+            val rotation = state.getValueOrElse(SkullBlock.ROTATION, 0) ?: 0
 
             val display = Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level)
             display.itemStack = stack

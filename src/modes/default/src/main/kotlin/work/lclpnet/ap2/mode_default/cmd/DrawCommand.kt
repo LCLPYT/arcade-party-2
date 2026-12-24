@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.mode_default.cmd
 
 import com.mojang.brigadier.context.CommandContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
@@ -20,7 +21,7 @@ class DrawCommand(
     }
 
     private fun command() = Commands.literal("draw")
-        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
         .executes { ctx -> draw(ctx) }
         .then(
             Commands.literal("now")

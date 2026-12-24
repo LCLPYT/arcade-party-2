@@ -11,7 +11,7 @@ fun interface ActorFactory<A : Actor> {
     }
 
     companion object {
-        fun <A : Actor, D> withData(
+        fun <A : Actor, D : Any> withData(
             codec: Codec<D>,
             errorConsumer: (String) -> Unit,
             factory: WithData<A, D>

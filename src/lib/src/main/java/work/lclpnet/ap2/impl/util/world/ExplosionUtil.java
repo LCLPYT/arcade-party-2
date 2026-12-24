@@ -37,9 +37,8 @@ public class ExplosionUtil {
         for (ServerPlayer other : world.players()) {
             if (!(other.distanceToSqr(pos.x, pos.y, pos.z) < 4096.0)) continue;
 
-            Optional<Vec3> knockback = Optional.ofNullable(explosion.getHitPlayers().get(other));
-
-            other.connection.send(new ClientboundExplodePacket(pos, explosion.radius(), 0, knockback, particleEffect, SoundEvents.GENERIC_EXPLODE, blockParticles, true));
+            // player knockback is sent by ServerExplosion#hurtEntities via ClientboundAddEntityMotionPacket
+            other.connection.send(new ClientboundExplodePacket(pos, explosion.radius(), 0, Optional.of(particleEffect), Optional.of(SoundEvents.GENERIC_EXPLODE), blockParticles));
         }
     }
 }

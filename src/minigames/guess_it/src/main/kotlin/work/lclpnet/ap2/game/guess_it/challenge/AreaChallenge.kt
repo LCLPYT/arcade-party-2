@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import work.lclpnet.ap2.ext.mc.displayName
+import work.lclpnet.ap2.ext.mc.textColor
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.guess_it.data.*
 import work.lclpnet.ap2.game.guess_it.util.OptionMaker
@@ -163,7 +164,7 @@ class AreaChallenge(
 
             val text = Component.literal("(")
 
-            for ((j, i) in order.withIndex()) {
+            for ([j, i] in order.withIndex()) {
                 if (j > 0) {
                     text.append(" / ")
                 }

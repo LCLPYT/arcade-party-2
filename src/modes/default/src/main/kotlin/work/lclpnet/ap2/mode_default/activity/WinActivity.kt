@@ -1,8 +1,10 @@
 package work.lclpnet.ap2.mode_default.activity
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.ChatFormatting
@@ -74,9 +76,12 @@ class WinActivity(
 
         scope.launch {
             try {
-                val res = PreparationActivity.setupMap(args.miniGameArgs)
-                onReady(res.world, res.map)
+                (val world, val map) = PreparationActivity.setupMap(args.miniGameArgs)
+                onReady(world, map)
             } catch (t: Throwable) {
+                if (t is CancellationException) {
+                    ensureActive()
+                }
                 args.miniGameArgs.logger.error("Failed to setup win activity map", t)
             }
         }
@@ -129,7 +134,7 @@ class WinActivity(
         }
 
         SoundHelper.playSound(world, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 1f)
-        SoundHelper.playSound(world, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.RECORDS, 0.8f, 0f)
+        SoundHelper.playSound(world, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE.value(), SoundSource.RECORDS, 0.8f, 0f)
 
         beginFireworks().then { onFireworksOver() }
 

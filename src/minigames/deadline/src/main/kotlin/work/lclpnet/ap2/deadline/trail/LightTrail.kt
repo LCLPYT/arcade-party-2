@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3d
+import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.gaco.scene.Scene
 import work.lclpnet.gaco.scene.ServerWorldMountContext
 import work.lclpnet.gaco.scene.`object`.BlockDisplayObject
@@ -30,7 +31,7 @@ class LightTrail(level: ServerLevel, private val spec: TrailSpec) {
     private var maxSegments = spec.initialSegments
     private var age = 0
 
-    // trails get longer the longer the game goes on
+    // trails get longer, the longer the game goes on
     fun tick() {
         if (maxSegments < spec.maxSegments && ++age % spec.growthInterval == 0) {
             maxSegments++

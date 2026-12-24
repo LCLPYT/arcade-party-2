@@ -1,12 +1,15 @@
 package work.lclpnet.ap2.game.musical_minecart.cmd
 
-import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.IdentifierArgument
+import net.minecraft.commands.arguments.IntegerArgument
+import net.minecraft.commands.suggestions.SuggestionContext
+import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import work.lclpnet.ap2.impl.music.SongHandler
@@ -20,19 +23,19 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
     override fun register(registrar: CommandRegistrar) {
         registrar.registerCommand(
             Commands.literal("ap2:set_song")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(
                     Commands.argument("song", IdentifierArgument.id())
-                        .suggests { _, builder -> availableSongs(builder) }
+                        .suggests(SuggestionProviders.serverOnly { _, _, builder -> availableSongs(builder) })
                         .executes(this::setSong)
                         .then(
-                            Commands.argument("time", IntegerArgumentType.integer())
-                                .suggests(this::availableTimes)
+                            Commands.argument("time", IntegerArgument.integer())
+                                .suggests(SuggestionProviders.serverOnly { _, ctx, builder -> availableTimes(ctx, builder) })
                                 .executes(this::setSongTime)
                         )))
     }
 
-    private fun availableSongs(builder: SuggestionsBuilder): CompletableFuture<Suggestions?> {
+    private fun availableSongs(builder: SuggestionsBuilder): CompletableFuture<Suggestions> {
         songs.songIds.stream()
             .map { obj: Identifier? -> obj.toString() }
             .forEach { text: String? -> builder.suggest(text) }
@@ -41,9 +44,9 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
     }
 
     private fun availableTimes(
-        ctx: CommandContext<CommandSourceStack>,
+        ctx: CommandContext<out SuggestionContext>,
         builder: SuggestionsBuilder
-    ): CompletableFuture<Suggestions?> {
+    ): CompletableFuture<Suggestions> {
         val id = IdentifierArgument.getId(ctx, "song")
 
         songs.streamSongsById(id)
@@ -70,7 +73,7 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
 
     private fun setSongTime(ctx: CommandContext<CommandSourceStack>): Int {
         val id = IdentifierArgument.getId(ctx, "song")
-        val startTick = IntegerArgumentType.getInteger(ctx, "time")
+        val startTick = IntegerArgument.getInteger(ctx, "time")
 
         val song = songs.getSongByIdAndTime(id, startTick).orElse(null) ?: run {
             ctx.source.sendFailure(Component.literal("Unknown song \"$id\" with time $startTick"))

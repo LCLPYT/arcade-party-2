@@ -179,7 +179,7 @@ class SbConfiguration(
         val state = world.getBlockState(pos)
 
         if (state.block is LiquidBlockContainer && fluid == Fluids.WATER) {
-            if ((state.block as LiquidBlockContainer).placeLiquid(world, pos, state, fluid.getSource(false))) {
+            if ((state.block as LiquidBlockContainer).placeLiquid(world, pos, state, fluid.getSource())) {
                 playEmptyingSound(player, world, pos, fluid)
                 manager.onEdit(player)
             }

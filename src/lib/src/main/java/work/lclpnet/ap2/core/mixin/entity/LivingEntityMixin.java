@@ -54,10 +54,10 @@ public class LivingEntityMixin implements ApLivingEntity {
     }
 
     @Inject(
-            method = "tryAddFrost",
+            method = "updateFrozenEffectMovementSpeedPenalty",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;addTransientModifier(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V"
+                    target = "Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;addOrUpdateTransientModifier(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)V"
             ),
             cancellable = true
     )
@@ -70,7 +70,7 @@ public class LivingEntityMixin implements ApLivingEntity {
     }
 
     @Inject(
-            method = "removeFrost",
+            method = "updateFrozenEffectMovementSpeedPenalty",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;removeModifier(Lnet/minecraft/resources/Identifier;)Z"

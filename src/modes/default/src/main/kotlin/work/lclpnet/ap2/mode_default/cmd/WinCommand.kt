@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.mode_default.cmd
 
 import com.mojang.brigadier.context.CommandContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.EntityArgument
@@ -25,7 +26,7 @@ class WinCommand(
     }
 
     private fun command() = Commands.literal("win")
-        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
         .executes { ctx -> winSelf(ctx) }
         .then(
             Commands.literal("now")

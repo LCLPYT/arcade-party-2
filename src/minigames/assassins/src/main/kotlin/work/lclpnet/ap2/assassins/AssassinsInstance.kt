@@ -31,6 +31,7 @@ import work.lclpnet.ap2.api.stats.Stat
 import work.lclpnet.ap2.ext.*
 import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.ext.mc.setSelectedSlot
+import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.ext.mc.unbreakable
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.EliminationGameInstance
@@ -480,7 +481,7 @@ class AssassinsInstance(
         val finder = SpawnFinder(spawnSpacing, commons().debugController())
         val spaced = finder.generateSpacedSpawns(spawns, players.size, random.asJavaRandom())
 
-        for ((i, player) in players.withIndex()) {
+        for ([i, player] in players.withIndex()) {
             val pos = spaced[i]
             player.teleportTo(level, pos.x, pos.y, pos.z, emptySet(), player.yRot, player.xRot, true)
         }

@@ -17,6 +17,7 @@ import net.minecraft.world.item.enchantment.Enchantment
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import work.lclpnet.ap2.impl.util.ItemHelper
+import work.lclpnet.kibu.core.util.DyeColorUtil
 
 fun Level.setBlock(
     pos: BlockPos,
@@ -74,6 +75,12 @@ fun <T : Any> TypedInstance<T>.isIn(tag: TagKey<T>) = `is`(tag)
 
 fun DamageSource.isOf(type: ResourceKey<DamageType>) = `is`(type)
 fun DamageSource.isIn(tag: TagKey<DamageType>) = `is`(tag)
+
+val DyeColor.textureDiffuseColor: Int
+    get() = DyeColorUtil.getTextureDiffuseColor(this)
+
+val DyeColor.textColor: Int
+    get() = DyeColorUtil.getTextColor(this)
 
 fun DyeColor.displayName(): Component =
     Component.translatable("color.minecraft.${this.getName()}").withColor(textureDiffuseColor)

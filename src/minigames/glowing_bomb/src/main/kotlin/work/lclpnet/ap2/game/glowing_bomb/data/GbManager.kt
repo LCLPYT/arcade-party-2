@@ -129,7 +129,7 @@ class GbManager(
         val charges = anchor.charges
 
         if (charges >= 4) {
-            world.playSound(null, x, y, z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.5f, 1.5f)
+            world.playSound(null, x, y, z, SoundEvents.GLASS.breakSound().orElseThrow(), SoundSource.PLAYERS, 0.5f, 1.5f)
             return
         }
 

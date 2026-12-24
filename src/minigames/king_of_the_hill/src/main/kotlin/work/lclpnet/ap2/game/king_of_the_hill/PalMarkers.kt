@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.item.DyeColor
 import net.minecraft.world.level.block.Blocks
 import org.joml.Matrix4f
+import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.impl.map.MapUtil
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.pal.PalApi

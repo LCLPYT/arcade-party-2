@@ -12,12 +12,12 @@ import work.lclpnet.ap2.core.hook.WorldBorderPhaseCallback;
 @Mixin(WorldBorder.class)
 public class WorldBorderMixin {
 
-    @Inject(method = "isInsideCloseToBorder", at = @At("HEAD"), cancellable = true)
-    private void ap2$phaseThroughBorder(Entity entity, AABB box, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "isInsideCloseToBorder(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Z", at = @At("HEAD"), cancellable = true)
+    private void ap2$phaseThroughBorder(Entity source, AABB boundingBox, CallbackInfoReturnable<Boolean> cir) {
         var self = (WorldBorder) (Object) this;
 
-        if (WorldBorderPhaseCallback.HOOK.invoker().shouldPhase(self, entity)) {
+        if (WorldBorderPhaseCallback.HOOK.invoker().shouldPhase(self, source)) {
             cir.setReturnValue(false);
         }
-        }
+    }
 }

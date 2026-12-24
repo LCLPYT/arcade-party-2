@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.mode_default.cmd
 
 import com.mojang.brigadier.context.CommandContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
@@ -15,7 +16,7 @@ class SkipCommand(private val skippable: Skippable) : KibuCommand {
     }
 
     private fun command() = Commands.literal("skip")
-        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
         .executes { ctx -> skip(ctx) }
 
     private fun skip(ctx: CommandContext<CommandSourceStack>): Int {

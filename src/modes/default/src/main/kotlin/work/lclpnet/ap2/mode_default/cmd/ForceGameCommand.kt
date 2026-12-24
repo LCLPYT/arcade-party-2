@@ -2,9 +2,11 @@ package work.lclpnet.ap2.mode_default.cmd
 
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.IdentifierArgument
+import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
 import work.lclpnet.ap2.impl.base.MiniGameManager
 import work.lclpnet.ap2.game.MiniGame
@@ -24,10 +26,10 @@ class ForceGameCommand(
     }
 
     private fun command() = Commands.literal("forcegame")
-        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
         .then(
             Commands.argument("gameId", IdentifierArgument.id())
-                .suggests(MiniGameSuggestionProvider(miniGameManager))
+                .suggests(SuggestionProviders.serverOnly(MiniGameSuggestionProvider(miniGameManager)))
                 .executes { ctx -> forceGame(ctx) }
         )
 

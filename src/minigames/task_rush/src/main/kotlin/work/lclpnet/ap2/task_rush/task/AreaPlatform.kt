@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import work.lclpnet.ap2.ext.mc.setBlock
+import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.game.util.DynamicWaypoint
 import work.lclpnet.ap2.impl.util.world.ChunkPersistence
 

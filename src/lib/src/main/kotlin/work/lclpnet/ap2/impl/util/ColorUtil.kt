@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.impl.util
 
 import net.minecraft.world.item.DyeColor
+import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import java.util.*
 import java.util.function.ToDoubleFunction
 import kotlin.math.min
