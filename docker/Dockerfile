@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM alpine:3.24.4 AS mrpack-downloader
+FROM alpine:3.25.1 AS mrpack-downloader
 
 RUN apk add --no-cache curl
 
@@ -10,7 +10,7 @@ RUN ./download_mrpack_install.sh
 # only build for amd64 since artifacts (jar + mods.mrpack) are platform independent
 FROM --platform=linux/amd64 eclipse-temurin:25.0.5.1_2-jre-alpine-3.24 AS builder
 
-ARG packwiz_commit=dfd8b68a4796c763e25bad50265ea1f1233e24f1
+ARG packwiz_commit=170b22d785959dda5876b54b7f16e1b807a57fb6
 
 RUN apk add --no-cache --update go && \
     go install github.com/packwiz/packwiz@${packwiz_commit}

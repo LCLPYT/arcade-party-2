@@ -1,15 +1,15 @@
 name = "gaco"
-filename = "gaco-0.16.1+26.3.jar"
+filename = "gaco-0.19.0+26.4.jar"
 side = "both"
 
 [download]
-url = "https://github.com/LCLPYT/gaco/releases/download/0.16.1%2B26.3/gaco-0.16.1%2B26.3.jar"
+url = "https://github.com/LCLPYT/gaco/releases/download/0.19.0%2B26.4/gaco-0.19.0%2B26.4.jar"
 hash-format = "sha256"
-hash = "e063f43c704fdc9352faa1461f00a2683cfecce7f19c3ac2bdf729c16d3f5660"
+hash = "a17899ce3f2fcc0e39af36d3550ac0160b1533ba62922c014145923db977c842"
 
 [update]
 [update.github]
-branch = "26.3"
+branch = "26.4"
 regex = "^.+(?<!-api|-dev|-dev-preshadow|-sources)\\.jar$"
 slug = "LCLPYT/gaco"
-tag = "0.16.1+26.3"
+tag = "0.19.0+26.4"

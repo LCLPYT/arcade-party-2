@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-MC_VERSION="26.3"
-FABRIC_VERSION="0.19.5"
+MC_VERSION="26.4.1"
+FABRIC_VERSION="0.20.1"
 SERVER_DIR="."
 MODPACK_FILE="/preset/mods.mrpack"
 ARTIFACT_NAME="arcade-party-2"

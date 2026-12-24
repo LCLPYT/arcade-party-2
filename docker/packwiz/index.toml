@@ -6,82 +6,82 @@ hash = "7e035904278c1a9ea2f372ebab9ea45e5c6c882fbb65265a0877a620a57e8d81"
 
 [[files]]
 file = "mods/anti-xray.pw.toml"
-hash = "9ac9e07e382f0a12c9a88f6c7b51444aba293011cfae81b71636183eca090368"
+hash = "d86e4a4ff7ea073cf91878f7ef45267fc780ec622f595513437072061567e5a9"
 metafile = true
 
 [[files]]
 file = "mods/c2me-fabric.pw.toml"
-hash = "8ba9eca8ecfc65ba84a33c320f993eab6a3514d5366385d4222499e5101311d9"
+hash = "48f3e8891f2e4144ae1e3f14b663100f76fde9c0570f77f352d1974bc2aa59be"
 metafile = true
 
 [[files]]
 file = "mods/combat-control.pw.toml"
-hash = "053b7c6cf13d59640f52ff517e861d82b6cf85caf4e743b37f8e3e75e7fe9cf2"
+hash = "cad7f6dcda339ea29984500948471be369c5d8ce7e8eae8324cd3572dbc9e128"
 metafile = true
 
 [[files]]
 file = "mods/fabric-api.pw.toml"
-hash = "6b342a83e9736f0832e750c8d631273cf600305d73b32c8bd6a977811f6972ee"
+hash = "f996947547f69eeda36f88b4d670cade34651c875e1b1ca39ea92a5fddad487c"
 metafile = true
 
 [[files]]
 file = "mods/fabric-language-kotlin.pw.toml"
-hash = "7a7f5673b6e33eebaed00c0c453fc41d11c7474eb320c3ce8736d415fcfe2682"
+hash = "df3067d110b603115321ce67f9839cdbd9d7105551215b8e354f8d058fa8511d"
 metafile = true
 
 [[files]]
 file = "mods/fantasy.pw.toml"
-hash = "bcb39b59b11ef13dd6719bbad3c78adb8c59f5f1952c41f9021dd724ffe92a74"
+hash = "69d38244f7dfd7cd84c2d339fbf88d44a023166a8182096ecb4ccd63e1e241ba"
 metafile = true
 
 [[files]]
 file = "mods/gaco.pw.toml"
-hash = "139d75070c0487b92be635949fed3c43e082bbf3ca88092012fe646e3bb2b73b"
+hash = "ccb36a1c6fe57b7d82c05b71a0cd43feb317a6baa8d08cd586c0beef658af0a6"
 metafile = true
 
 [[files]]
 file = "mods/kibu-physics.pw.toml"
-hash = "1cf35d2dc60f64b013d99bb2632fd9053f4ca7beca127a840c776e094a78aea0"
+hash = "a18a43c3d9e1b64ab1d241653e00069646fae1e159558e37e84f45c329586a41"
 metafile = true
 
 [[files]]
 file = "mods/kibu-world-api.pw.toml"
-hash = "791282f917540941cb620124fbb006ca7ddf8471e4bac49c283645ab1899e8aa"
+hash = "676426e7d3a4a93080a20912cd8df302a94039c0d34a62f7ac0633fc5ce0a445"
 metafile = true
 
 [[files]]
 file = "mods/kibu.pw.toml"
-hash = "d55d258b7bcd5d0d8658911a5b1a9b7bfaf3cd705c14dd1fd3a9e170150e42ef"
+hash = "ec375cd28ab0c45ffedec3ca6c0ab00d65f82b5e0644ac7e24bfe1a5fa83537f"
 metafile = true
 
 [[files]]
 file = "mods/krypton.pw.toml"
-hash = "4d8432eed6984a86acf6c9f056755b3f9082eb8fcb5b3f37e96498e7871e40c9"
+hash = "c25f4520bb47c1d22457cda782050c373f1d33d08605720fdf711251890bd150"
 metafile = true
 
 [[files]]
 file = "mods/lithium.pw.toml"
-hash = "d68f9ad500e062c1e3b59f25bf72416e579d18d836b104f2712464298932eca7"
+hash = "4906072aba45ef0bacdba28be961e73bbcbd4fc66b28365f548e70a998fbeaa1"
 metafile = true
 
 [[files]]
 file = "mods/map-canvas-api.pw.toml"
-hash = "4f3274e1a237a2a22503bbc7614a1124a29fa718182bff45e21b94b8b4d7c5c2"
+hash = "947e552a31e9afab9a9875e21485620a9fea00022aed47fb29c041d4f2f1e27d"
 metafile = true
 
 [[files]]
 file = "mods/mcserver-api-fabric.pw.toml"
-hash = "98345eb00aa046a7e7a8b3d84505a0a88b89849b86a514e368ab5c040405f630"
+hash = "ceea5c6d04f59959e117dd2dd4eb0737255bf0fecdfc8691bdda9021d3d4e2dd"
 metafile = true
 
 [[files]]
 file = "mods/mg-api.pw.toml"
-hash = "ab387e10a82d8a28336abb76fb3fdd827f8970cb812cab3f2942b223fb4646aa"
+hash = "bd95558796f15fe4495b7004faa5db2359967887844352555c434adfd506bb4c"
 metafile = true
 
 [[files]]
 file = "mods/mg-lobby.pw.toml"
-hash = "4df3cf53662f25d36186b880a89e9d4e83593275fb53526d41b51e2ca4a361f5"
+hash = "e487e0c482de294ee002ba96da116043f65a7ba3e5324473cbd1a56e82ef2d0e"
 metafile = true
 
 [[files]]
@@ -91,25 +91,25 @@ metafile = true
 
 [[files]]
 file = "mods/notica.pw.toml"
-hash = "45c31a6ee684816a92560a9c7ce47f49b5a5d6e246644a55501126d8ad99ee16"
+hash = "bf7256025b6bacc37e70234c250ee9d803413b9b4c2fa528499daf96d94391a1"
 metafile = true
 
 [[files]]
 file = "mods/pal.pw.toml"
-hash = "8cd01ddc08acb858c1b0d7b0fa8566b6ebbc36ab0065d9c10c849b31075a4fe7"
+hash = "920b36d9844f396d78d7a4a606558fa15819c3f0c46581cb75d9dd80bd786118"
 metafile = true
 
 [[files]]
 file = "mods/ruler.pw.toml"
-hash = "0fb04e19b40c7f6aa6bc0b12143f023c29263df901a8cf753ae1abfa252600c2"
+hash = "d279e297c3154dcdb0f4029f9ec655ade4d942b39651be85a1122ec41cd67f53"
 metafile = true
 
 [[files]]
 file = "mods/scalablelux.pw.toml"
-hash = "8ab8d9da45456dfc8146a7d4b4b4243c69ba5b4375d086f361bf23df6e14988a"
+hash = "12a70fda07c02bade8374bf66d73808e17b68b1c2b4fa75a624626a087aa8732"
 metafile = true
 
 [[files]]
 file = "mods/simple-ac.pw.toml"
-hash = "b0a9d174dfcc39c4b12ed70c4baa5585f50410b3488df1b0afb669676b2edc53"
+hash = "d588099b38c7315cbcbc7f169e5ccc58611c97a57a43a9d665cf3c3065523afb"
 metafile = true

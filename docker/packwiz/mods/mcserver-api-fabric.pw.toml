@@ -1,15 +1,15 @@
 name = "mcserver-api-fabric"
-filename = "mcserver-api-fabric-0.9.3+26.3.jar"
+filename = "mcserver-api-fabric-0.9.3+26.4.jar"
 side = "both"
 
 [download]
-url = "https://github.com/LCLPYT/mcserver-api-fabric/releases/download/0.9.3%2B26.3/mcserver-api-fabric-0.9.3%2B26.3.jar"
+url = "https://github.com/LCLPYT/mcserver-api-fabric/releases/download/0.9.3%2B26.4/mcserver-api-fabric-0.9.3%2B26.4.jar"
 hash-format = "sha256"
-hash = "62fc883b29518f3b916373c01fc8a0fdf3428dbe5e46f82259432661a461298b"
+hash = "73d2ec2994e155b46a43ffa70261ec12cd3355fea4ea4701aa08654fc6d55089"
 
 [update]
 [update.github]
-branch = "26.3"
+branch = "26.4"
 regex = "^.+(?<!-api|-dev|-dev-preshadow|-sources)\\.jar$"
 slug = "LCLPYT/mcserver-api-fabric"
-tag = "0.9.3+26.3"
+tag = "0.9.3+26.4"

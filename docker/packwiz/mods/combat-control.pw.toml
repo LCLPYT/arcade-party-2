@@ -1,13 +1,13 @@
 name = "Combat Control"
-filename = "combat-control-1.14.0+26.3.jar"
+filename = "combat-control-1.14.0+26.4.1.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/WJyo6fB5/versions/AmZf4AcI/combat-control-1.14.0%2B26.3.jar"
+url = "https://cdn.modrinth.com/data/WJyo6fB5/versions/wxyItu1Z/combat-control-1.14.0%2B26.4.1.jar"
 hash-format = "sha512"
-hash = "868d6bcc10625dfc1e37e348f6619de5ffeed1a242e4e0f8e2d21baf6dc5ee77c559e207feb0b8f867c919909a345d7ea0cd6dd171b5532c4841348467dc1a7a"
+hash = "52fac068af368b92b2e5c2a1b375038e83667a337f00167b012f6226e5e5e0643511d3c57e9ff4dab90ab91debce370be8cbe0fc9241acd1b32adb1640389a88"
 
 [update]
 [update.modrinth]
 mod-id = "WJyo6fB5"
-version = "AmZf4AcI"
+version = "wxyItu1Z"
