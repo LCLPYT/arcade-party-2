@@ -17,7 +17,8 @@ import work.lclpnet.game.api.WorldOptions
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.game.map.MapDescriptor
 import work.lclpnet.game.map.MapManager
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnPosition
+import work.lclpnet.game.map.spawnYaw
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.world.KibuLevels
 import work.lclpnet.kibu.world.mixin.MinecraftServerAccessor
@@ -45,8 +46,8 @@ class MapFacadeImpl(
             identifier,
             options,
             { _ ->
-                val pos = MapUtils.getSpawnPosition(map)
-                val yaw = MapUtils.getSpawnYaw(map)
+                val pos = map.spawnPosition
+                val yaw = map.spawnYaw
                 val spawn = PositionRotation(pos.x(), pos.y(), pos.z(), yaw, 0f)
                 CompletableFuture.completedFuture(spawn)
             },
@@ -91,7 +92,7 @@ class MapFacadeImpl(
         mapOptions: WorldOptions,
     ): Pair<ServerLevel, GameMap> {
         val map = mapRandomizer.nextMap(gameId)
-        val world = changeMap(map.descriptor.identifier, mapOptions)
+        val world = changeMap(map.identifier, mapOptions)
 
         setupGameLevel(world)
 
@@ -109,7 +110,7 @@ class MapFacadeImpl(
         return mapManager.collection()
             .mapsWithPrefix(gameId)
             .sorted(Comparator.comparing { map: GameMap ->
-                map.descriptor.identifier
+                map.identifier
             })
             .toList()
     }

@@ -31,6 +31,7 @@ import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.usePlayerDynamicTaskDisplay
 import work.lclpnet.ap2.game.util.useSurvivalMode
 import work.lclpnet.ap2.game.util.useTeamStats
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.util.TeamStorage
 import work.lclpnet.ap2.impl.util.TimeHelper
 import work.lclpnet.ap2.impl.util.bossbar.DynamicTranslatedTeamBossBar
@@ -172,9 +173,9 @@ class CozyCampfireInstance(
     }
 
     private fun readMapFuelInfo() {
-        val perSecond = map.getProperty("fuel-per-second") as? Number
-        val startSeconds = map.getProperty("start-fuel-seconds") as? Number
-        val teamBiasProp = map.getProperty("team-bias") as? Number
+        val perSecond = map.properties.optNumber("fuel-per-second")
+        val startSeconds = map.properties.optNumber("start-fuel-seconds")
+        val teamBiasProp = map.properties.optNumber("team-bias")
 
         if (perSecond != null) fuelPerSecond = perSecond.toInt()
         if (startSeconds != null) startingFuelSeconds = startSeconds.toInt()

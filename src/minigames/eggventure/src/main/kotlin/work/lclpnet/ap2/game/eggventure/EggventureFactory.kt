@@ -12,6 +12,7 @@ import work.lclpnet.ap2.game.MiniGameInstance
 import work.lclpnet.ap2.game.util.openRandomMap
 import work.lclpnet.ap2.impl.game.GameCommons
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getNumber
 import java.util.*
 
 class EggventureFactory : MiniGameFactory {
@@ -31,8 +32,8 @@ class EggventureFactory : MiniGameFactory {
             }
         }
 
-        val minEggs: Int = map.requireProperty("min-eggs")
-        val maxEggs: Int = map.requireProperty("max-eggs")
+        val minEggs = map.properties.getNumber("min-eggs").toInt()
+        val maxEggs = map.properties.getNumber("max-eggs").toInt()
         val eggs = minEggs + random.nextInt(maxEggs - minEggs + 1)
 
         val variants = eggVariants(level.registryAccess())

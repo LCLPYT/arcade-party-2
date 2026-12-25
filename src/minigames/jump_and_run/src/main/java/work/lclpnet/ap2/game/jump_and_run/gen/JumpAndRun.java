@@ -7,6 +7,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import work.lclpnet.ap2.game.jump_and_run.JumpAndRunModuleSchema;
+import work.lclpnet.ap2.impl.map.GameMapExtensions;
 import work.lclpnet.ap2.impl.map.schema.MapSchemaLoader;
 import work.lclpnet.ap2.impl.util.world.SubWorldManager;
 import work.lclpnet.gaco.asset.AssetPath;
@@ -69,11 +70,11 @@ public class JumpAndRun {
     public CompletableFuture<SubWorldManager.WorldWithData> loadModule() {
         JumpModule module = module();
 
-        AssetPath path = AssetPath.of(map.getDescriptor().getMapPath())
+        AssetPath path = AssetPath.of(map.getId())
                 .resolve("modules")
                 .resolve(module.path() + ".tar.zstd");
 
-        Identifier id = map.getDescriptor().getIdentifier().withSuffix("/modules/" + module.path());
+        Identifier id = GameMapExtensions.getIdentifier(map).withSuffix("/modules/" + module.path());
 
         return subWorldManager.loadWorldWithData(path, id).thenCompose(res -> {
             setCurrent(res);

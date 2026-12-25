@@ -11,6 +11,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.impl.game.GameCommons
+import work.lclpnet.ap2.impl.map.getNumber
 import work.lclpnet.ap2.impl.util.world.CardinalAdjacentBlocks
 import work.lclpnet.ap2.util.VisibilityChecker
 import work.lclpnet.ap2.util.world.BfsContextScanner
@@ -18,7 +19,7 @@ import work.lclpnet.ap2.util.world.ScannerNode
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.StructureMask
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnPosition
 import work.lclpnet.kibu.util.math.Matrix3i
 import kotlin.math.max
 import kotlin.math.min
@@ -113,7 +114,7 @@ class ButtonPositions(
     fun filterNotVisible(list: MutableList<ScannerNode>) {
         val checker = VisibilityChecker(world)
 
-        val spawnEyePos = MapUtils.getSpawnPosition(map).add(0.0, 1.62, 0.0)
+        val spawnEyePos = map.spawnPosition.add(0.0, 1.62, 0.0)
 
         filterNotVisible(spawnEyePos, 0f, 0f, checker, list)
         filterNotVisible(spawnEyePos, 90f, 0f, checker, list)

@@ -3,8 +3,8 @@ package work.lclpnet.ap2.game.red_light_green_light
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.block.Blocks
-import org.json.JSONObject
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import java.util.*
 
 data class TrafficLight(val red: BlockPos, val yellow: BlockPos, val green: BlockPos) {
@@ -36,9 +36,9 @@ data class TrafficLight(val red: BlockPos, val yellow: BlockPos, val green: Bloc
     }
 }
 
-fun trafficLightFromJson(json: JSONObject): TrafficLight {
-    val red = MapUtil.readBlockPos(json.getJSONArray("red"))
-    val yellow = MapUtil.readBlockPos(json.getJSONArray("yellow"))
-    val green = MapUtil.readBlockPos(json.getJSONArray("green"))
+fun trafficLightFromProps(props: Map<*, *>): TrafficLight {
+    val red = MapUtil.readBlockPos(props.getList("red"))
+    val yellow = MapUtil.readBlockPos(props.getList("yellow"))
+    val green = MapUtil.readBlockPos(props.getList("green"))
     return TrafficLight(red, yellow, green)
 }

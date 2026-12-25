@@ -2,9 +2,9 @@ package work.lclpnet.ap2.game.mirror_hop
 
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
-import org.json.JSONArray
 import org.slf4j.Logger
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.gaco.collisions.CollisionDetector
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.Collider
@@ -12,26 +12,25 @@ import work.lclpnet.game.map.GameMap
 import java.util.*
 
 fun mirrorHopChoicesFrom(map: GameMap, logger: Logger): MirrorHopChoices {
-    val array: JSONArray = map.requireProperty("choices")
-    return mirrorHopChoicesFrom(array, logger)
+    return mirrorHopChoicesFrom(map.properties.getList("choices"), logger)
 }
 
-fun mirrorHopChoicesFrom(json: JSONArray, logger: Logger): MirrorHopChoices {
+fun mirrorHopChoicesFrom(list: List<*>, logger: Logger): MirrorHopChoices {
     val choices = buildList {
-        for (obj in json) {
-            if (obj !is JSONArray) {
-                logger.warn("Invalid choice item of type {}", obj.javaClass.simpleName)
+        for (obj in list) {
+            if (obj !is List<*>) {
+                logger.warn("Invalid choice item of type {}", obj?.javaClass?.simpleName)
                 continue
             }
 
-            if (obj.length() < 2) {
+            if (obj.size < 2) {
                 logger.warn("There should be at least 2 platform for each choice")
             }
 
             val platforms = buildList {
                 for (pObj in obj) {
-                    if (pObj !is JSONArray) {
-                        logger.warn("Invalid platform item of type {}", pObj.javaClass.simpleName)
+                    if (pObj !is List<*>) {
+                        logger.warn("Invalid platform item of type {}", pObj?.javaClass?.simpleName)
                         continue
                     }
 

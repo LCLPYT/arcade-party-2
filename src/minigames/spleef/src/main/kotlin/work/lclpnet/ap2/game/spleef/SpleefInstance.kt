@@ -17,7 +17,6 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
-import org.json.JSONArray
 import work.lclpnet.ap2.api.stats.CommonStats.BlocksBroken
 import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
 import work.lclpnet.ap2.api.stats.CommonStats.Kills
@@ -32,12 +31,16 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useSurvivalMode
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.optBoolean
+import work.lclpnet.ap2.impl.map.optList
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.util.FallKillTracker
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.impl.util.SoundHelper
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnPosition
 import work.lclpnet.kibu.access.entity.PlayerInventoryAccess
 import work.lclpnet.kibu.hook.level.BlockModificationHooks
 import work.lclpnet.kibu.hook.util.OnGroundDetector
@@ -56,7 +59,7 @@ class SpleefInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: GameMa
         it.init(gameHandle.scheduler)
     }
     private var breakableBlocks = readBreakableBlocks()
-    private var snowArea = MapUtil.readBox(map.requireProperty("snow-area"))
+    private var snowArea = MapUtil.readBox(map.properties.getList("snow-area"))
     private var frost = map.properties.optBoolean("frost", false)
 
     init {
@@ -64,7 +67,7 @@ class SpleefInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: GameMa
     }
 
     private fun readBreakableBlocks(): Set<Block> {
-        val blocksArray = map.properties.optJSONArray("breakable-blocks") ?: JSONArray()
+        val blocksArray = map.properties.optList("breakable-blocks").orEmpty()
         val stateList = mutableListOf<BlockState>()
         MapUtil.readBlockStates(blocksArray, stateList, logger)
 
@@ -86,7 +89,7 @@ class SpleefInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: GameMa
 
     override fun teleportPlayers() {
         val scanBox = snowArea.translate(Vec3i(0, 1, 0))
-        val scanStart = BlockPos.containing(MapUtils.getSpawnPosition(map))
+        val scanStart = BlockPos.containing(map.spawnPosition)
         val spacing = map.properties.optNumber("spawn-spacing", 8.0).toDouble()
 
         teleportToRandomSpawns(scanBox, listOf(scanStart), spacing)

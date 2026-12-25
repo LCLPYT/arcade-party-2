@@ -1,13 +1,15 @@
 package work.lclpnet.ap2.game.cozy_campfire.setup
 
 import net.minecraft.core.BlockPos
-import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
-import org.json.JSONArray
-import org.json.JSONObject
 import org.slf4j.Logger
 import work.lclpnet.ap2.game.team.Team
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.getString
+import work.lclpnet.ap2.impl.map.optList
+import work.lclpnet.ap2.impl.map.optString
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.schematic.FabricBlockStateAdapter
@@ -34,63 +36,63 @@ class CCReader(
         val storage = session.getDimensionPath(world.dimension())
         val schematicsDir = storage.resolve("schematics")
 
-        val basesJson: JSONObject = map.requireProperty("bases")
+        val basesProps = map.properties.getMap("bases")
         val bases = mutableMapOf<Team, CCBase>()
 
         for (team in teams) {
             val id = team.key.id
-            val mapId: Identifier = map.descriptor.identifier
+            val mapId = map.id
 
-            if (!basesJson.has(id)) {
+            if (id !in basesProps) {
                 logger.error("No base configured for team {} in map {}", id, mapId)
                 continue
             }
 
-            val base = readBase(basesJson.getJSONObject(id), id, mapId, schematicsDir) ?: continue
+            val base = readBase(basesProps.getMap(id), id, mapId, schematicsDir) ?: continue
             bases[team] = base
         }
 
         return bases
     }
 
-    private fun readBase(json: JSONObject, teamId: String, mapId: Identifier, schematicsDir: java.nio.file.Path): CCBase? {
-        if (!json.has("bounds")) {
+    private fun readBase(props: Map<*, *>, teamId: String, mapId: String, schematicsDir: java.nio.file.Path): CCBase? {
+        if ("bounds" !in props) {
             logger.error("Base of team {} in map {} does not contain property 'bounds'", teamId, mapId)
             return null
         }
 
-        val boundsArray: JSONArray = json.getJSONArray("bounds")
+        val boundsList = props.getList("bounds")
         val bounds = mutableListOf<BlockBox>()
 
-        for (entry in boundsArray) {
-            if (entry !is JSONArray) continue
+        for (entry in boundsList) {
+            if (entry !is List<*>) continue
             bounds.add(MapUtil.readBox(entry))
         }
 
-        if (!json.has("campfire")) {
+        if ("campfire" !in props) {
             logger.error("Base of team {} in map {} does not contain property 'campfire'", teamId, mapId)
             return null
         }
 
-        val campfirePos: BlockPos = MapUtil.readBlockPos(json.getJSONArray("campfire"))
+        val campfirePos: BlockPos = MapUtil.readBlockPos(props.getList("campfire"))
 
-        if (!json.has("entity")) {
+        if ("entity" !in props) {
             logger.error("Base of team {} in map {} does not contain property 'entity'", teamId, mapId)
             return null
         }
 
-        val entityUuid: UUID = UUID.fromString(json.getString("entity"))
+        val entityUuid: UUID = UUID.fromString(props.getString("entity"))
 
-        val doorPosTuple: JSONArray? = json.optJSONArray("door-pos")
+        val doorPosTuple = props.optList("door-pos")
         val doorPos: BlockPos? = doorPosTuple?.let { MapUtil.readBlockPos(it) }
 
-        val doorSchem = readDoor(json, schematicsDir)
+        val doorSchem = readDoor(props, schematicsDir)
 
         return CCBase(bounds, campfirePos, entityUuid, doorSchem, doorPos)
     }
 
-    private fun readDoor(json: JSONObject, schematicsDir: java.nio.file.Path): BlockStructure? {
-        val name = json.optString("door-schematic").takeIf { it.isNotEmpty() } ?: return null
+    private fun readDoor(props: Map<*, *>, schematicsDir: java.nio.file.Path): BlockStructure? {
+        val name = props.optString("door-schematic")?.takeIf { it.isNotEmpty() } ?: return null
         val path = schematicsDir.resolve("$name.schem")
 
         return try {

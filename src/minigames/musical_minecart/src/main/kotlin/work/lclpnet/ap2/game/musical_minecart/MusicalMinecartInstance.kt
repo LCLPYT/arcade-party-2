@@ -15,7 +15,6 @@ import net.minecraft.world.entity.animal.frog.Frog
 import net.minecraft.world.entity.animal.frog.FrogVariant
 import net.minecraft.world.entity.vehicle.minecart.Minecart
 import net.minecraft.world.phys.Vec3
-import org.json.JSONArray
 import work.lclpnet.ap2.api.music.ConfiguredSong
 import work.lclpnet.ap2.core.type.ApVariantHolder
 import work.lclpnet.ap2.ext.random
@@ -29,6 +28,8 @@ import work.lclpnet.ap2.game.musical_minecart.cmd.SkipSongCommand
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.game.util.createTimer
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.optList
 import work.lclpnet.ap2.impl.music.SongHandler
 import work.lclpnet.ap2.impl.util.SoundHelper
 import work.lclpnet.ap2.util.Hints
@@ -87,13 +88,13 @@ class MusicalMinecartInstance(
     private var minecartsGlowing = false
 
     override fun prepare() {
-        bounds = MapUtil.readBox(map.requireProperty("bounds"))
+        bounds = MapUtil.readBox(map.properties.getList("bounds"))
 
-        if (map.hasProperty("particle", JSONArray::class.java)) {
-            particleBox = MapUtil.readBox(map.requireProperty("particle"))
+        map.properties.optList("particle")?.let {
+            particleBox = MapUtil.readBox(it)
         }
 
-        val eliminationDelayProp = map.getProperty<Any?>("elimination-delay-ticks")
+        val eliminationDelayProp = map.properties["elimination-delay-ticks"]
 
         if (eliminationDelayProp is Number) {
             eliminationDelayTicks = max(0, eliminationDelayProp.toInt()).toLong()

@@ -6,6 +6,7 @@ import work.lclpnet.ap2.game.MiniGameInstance
 import work.lclpnet.ap2.game.maniac_digger.data.MdGenerator
 import work.lclpnet.ap2.game.maniac_digger.data.MdPipe
 import work.lclpnet.ap2.game.util.openRandomMap
+import work.lclpnet.game.map.requireProperty
 import java.util.*
 
 class ManiacDiggerFactory : MiniGameFactory {

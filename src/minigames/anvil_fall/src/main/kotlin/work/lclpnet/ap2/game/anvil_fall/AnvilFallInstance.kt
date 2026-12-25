@@ -29,6 +29,7 @@ import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.EliminationGameInstance
 import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.bossbar.DynamicTranslatedBossBar
 import work.lclpnet.ap2.impl.util.handler.Visibility
 import work.lclpnet.ap2.impl.util.handler.VisibilityHandler
@@ -140,10 +141,10 @@ class AnvilFallInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: Gam
     }
 
     private fun scanWorld() {
-        val box = MapUtil.readBox(map.requireProperty("anvil-box"))
+        val box = MapUtil.readBox(map.properties.getList("anvil-box"))
         setup = AnvilFallSetup.scanWorld(level, box, random)
-        playArea = MapUtil.readBox(map.requireProperty("play-area"))
-        val spawn = MapUtil.readBlockPos(map.requireProperty("spawn"))
+        playArea = MapUtil.readBox(map.properties.getList("play-area"))
+        val spawn = MapUtil.readBlockPos(map.properties.getList("spawn"))
         center = Vec3(spawn.x + 0.5, 0.0, spawn.z + 0.5)
     }
 

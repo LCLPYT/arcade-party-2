@@ -40,6 +40,7 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.whenBelowY
 import work.lclpnet.ap2.impl.game.GameCommons
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.util.ItemHelper.getLeatherArmor
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.impl.util.SoundHelper

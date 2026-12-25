@@ -34,6 +34,9 @@ import work.lclpnet.ap2.game.dragon_escape.kit.WindChargeKit
 import work.lclpnet.ap2.game.kit.KitHandler
 import work.lclpnet.ap2.game.util.*
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.optDouble
 import work.lclpnet.ap2.impl.util.Fireworks
 import work.lclpnet.ap2.impl.util.TimeHelper
 import work.lclpnet.ap2.impl.util.debug.SplinePathDebugger
@@ -46,7 +49,7 @@ import work.lclpnet.ap2.util.useGameRules
 import work.lclpnet.gaco.math.SplinePath
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnYaw
 import work.lclpnet.kibu.access.misc.DamageTrackerAccess
 import work.lclpnet.kibu.hook.entity.EntityHealthCallback
 import work.lclpnet.kibu.hook.entity.PlayerInteractionHooks
@@ -77,7 +80,6 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
     private val movementBlocker = SimpleMovementBlocker(gameHandle.scheduler).also {
         it.setModifySpeedAttribute(false)
     }
-    private val announcer = useAnnouncer()
     private var startMs = 0L
     private lateinit var goalShape: BlockShape
     private lateinit var path: SplinePath
@@ -123,21 +125,21 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
 
     private fun readProps(): Boolean {
         val props = map.properties
-        val keypointsJson = props.getJSONArray("dragon-path")
+        val keypoints = props.getList("dragon-path")
         val logger = gameHandle.logger
 
-        val path = MapUtil.readSplinePath(keypointsJson, logger).orElse(null) ?: run {
+        val path = MapUtil.readSplinePath(keypoints, logger).orElse(null) ?: run {
             logger.error("Failed to create dragon path, aborting game...")
             gameHandle.complete(MiniGameResults.EMPTY)
             return false
         }
 
-        goalShape = MapUtil.readShape(props.getJSONObject("goal-shape"))
+        goalShape = MapUtil.readShape(props.getMap("goal-shape"))
 
-        val playerStartPos = MapUtil.readCenteredVec3d(props.getJSONArray("path-player-start"))
+        val playerStartPos = MapUtil.readCenteredVec3d(props.getList("path-player-start"))
         playerStartProgress = path.getProgress(playerStartPos)
 
-        val playerEndPos = MapUtil.readCenteredVec3d(props.getJSONArray("path-player-end"))
+        val playerEndPos = MapUtil.readCenteredVec3d(props.getList("path-player-end"))
         val playerEndProgress = path.getProgress(playerEndPos)
 
         playerPathLength = (playerEndProgress - playerStartProgress) * path.length
@@ -226,8 +228,8 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
     }
 
     override fun teleportPlayers() {
-        val shapeJson = map.properties.getJSONObject("spawn-shape")
-        val spawnShape = MapUtil.readShape(shapeJson)
+        val shapeProps = map.properties.getMap("spawn-shape")
+        val spawnShape = MapUtil.readShape(shapeProps)
 
         val spawnPool = mutableListOf<BlockPos>()
 
@@ -242,7 +244,7 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
 
         val spawns = spawnPool.toMutableList()
         val world = level
-        val yaw = MapUtils.getSpawnYaw(map)
+        val yaw = map.spawnYaw
 
         for (player in gameHandle.participants) {
             if (spawns.isEmpty()) {

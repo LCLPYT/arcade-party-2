@@ -6,14 +6,14 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.monster.breeze.Breeze
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
 import org.slf4j.Logger
 import work.lclpnet.ap2.ext.mc.setAttribute
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.game.speed_builders.data.*
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.getString
 import work.lclpnet.ap2.impl.util.structure.StructureUtil
 import work.lclpnet.ap2.impl.util.world.CircleStructureGenerator
 import work.lclpnet.gaco.math.AffineIntMatrix
@@ -151,7 +151,7 @@ class SbSetup(private val random: Random, private val logger: Logger) {
     fun getAelosId(): UUID = checkNotNull(aelosId) { "Aelos not created yet" }
 
     private fun loadAvailableIslands(map: GameMap, world: ServerLevel): CompletableFuture<Set<SbIslandProto>> {
-        val islandsArray = map.requireProperty<Any>("islands") as JSONArray
+        val islandsList = map.properties.getList("islands")
 
         return CompletableFuture.supplyAsync {
             val dir = getWorldDirectory(world).resolve("schematics").resolve("island")
@@ -164,16 +164,16 @@ class SbSetup(private val random: Random, private val logger: Logger) {
             val islands = mutableSetOf<SbIslandProto>()
             var width = -1; var height = -1; var length = -1
 
-            for (obj in islandsArray) {
-                if (obj !is JSONObject) {
+            for (obj in islandsList) {
+                if (obj !is Map<*, *>) {
                     logger.warn("Invalid islands array element, skipping it...")
                     continue
                 }
 
                 val data = try {
-                    sbIslandDataFromJson(obj)
-                } catch (e: JSONException) {
-                    logger.warn("Failed to read island from json", e)
+                    sbIslandDataFromProps(obj)
+                } catch (e: IllegalArgumentException) {
+                    logger.warn("Failed to read island properties", e)
                     continue
                 }
 
@@ -207,10 +207,10 @@ class SbSetup(private val random: Random, private val logger: Logger) {
     }
 
     private fun loadCenterIsland(map: GameMap, world: ServerLevel): CompletableFuture<CenterIsland?> {
-        val json = map.requireProperty<Any>("center-island") as JSONObject
-        val id = json.getString("id")
+        val props = map.properties.getMap("center-island")
+        val id = props.getString("id")
         val path = getWorldDirectory(world).resolve("schematics").resolve("$id.schem")
-        val spawn = MapUtil.readBlockPos(json.getJSONArray("spawn"))
+        val spawn = MapUtil.readBlockPos(props.getList("spawn"))
 
         return CompletableFuture.supplyAsync {
             val structure = loadSchematic(path) ?: return@supplyAsync null

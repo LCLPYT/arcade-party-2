@@ -13,6 +13,7 @@ import work.lclpnet.ap2.game.pvp_tournament.gen.*
 import work.lclpnet.ap2.game.pvp_tournament.util.Arena
 import work.lclpnet.ap2.game.pvp_tournament.util.ArenaData
 import work.lclpnet.ap2.game.pvp_tournament.util.ArenaInstance
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.structure.StructureUtil
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.structure.BlockStructure
@@ -54,15 +55,15 @@ class TournamentSetup(
     }
 
     private fun getArenaData(): List<ArenaData> {
-        return map.properties.getJSONArray("arenas").mapNotNull {
-            if (it is JSONObject) it
+        return map.properties.getList("arenas").mapNotNull {
+            if (it is Map<*, *>) it
             else {
-                logger.error("Invalid entry in 'arenas' array: $it, expected JSONObject")
+                logger.error("Invalid entry in 'arenas' array: $it, expected map")
                 null
             }
         }.mapNotNull {
             try {
-                Json.decodeFromString<ArenaData>(it.toString())
+                Json.decodeFromString<ArenaData>(JSONObject(it).toString())
             } catch (err: Throwable) {
                 if (err is CancellationException) throw err
 
@@ -80,18 +81,18 @@ class TournamentSetup(
             }
         }
 
-        return structures.map { (data, structure) -> Arena(data, structure) }
+        return structures.map { [data, structure] -> Arena(data, structure) }
     }
 
     private fun generateArenasByRound(tournament: Tournament, arenas: List<Arena>, variant: TournamentVariant): Map<Match, ArenaInstance> {
         val matchesByRound = tournament.matches
             .groupBy { it.round }.entries
-            .sortedBy { (round, _) -> round }
+            .sortedBy { [round, _] -> round }
 
         val instances = mutableMapOf<Match, ArenaInstance>()
         var offsetZ = 0
 
-        for ((_, matches) in matchesByRound) {
+        for ([_, matches] in matchesByRound) {
             var offsetX = 0
             var maxLength = 0
 

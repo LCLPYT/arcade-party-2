@@ -3,7 +3,6 @@ package work.lclpnet.ap2.impl.util.effect;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffects;
 import org.jetbrains.annotations.Nullable;
-import org.json.JSONArray;
 import org.slf4j.Logger;
 import work.lclpnet.ap2.ApConstants;
 
@@ -34,12 +33,12 @@ public class ApEffects {
         return effects.get(id);
     }
 
-    public static Set<ApEffect> fromJson(JSONArray array, Logger logger) {
-        Set<ApEffect> effects = new HashSet<>(array.length());
+    public static Set<ApEffect> fromList(List<?> list, Logger logger) {
+        Set<ApEffect> effects = new HashSet<>(list.size());
 
-        for (Object obj : array) {
+        for (Object obj : list) {
             if (!(obj instanceof String str)) {
-                logger.warn("Invalid effect entry of type {}", obj.getClass().getSimpleName());
+                logger.warn("Invalid effect entry of type {}", obj != null ? obj.getClass().getSimpleName() : null);
                 continue;
             }
 

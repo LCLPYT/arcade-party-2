@@ -12,8 +12,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.apache.commons.io.FilenameUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.slf4j.Logger;
 import work.lclpnet.ap2.game.maze_scape.setup.wall.ConnectorWall;
 import work.lclpnet.ap2.game.maze_scape.setup.wall.PaletteConnectorWall;
@@ -23,6 +21,7 @@ import work.lclpnet.ap2.game.maze_scape.util.BoxFloodFill;
 import work.lclpnet.ap2.game.maze_scape.util.PlanePredicate;
 import work.lclpnet.ap2.game.maze_scape.util.TransparencyPredicate;
 import work.lclpnet.ap2.impl.map.MapUtil;
+import work.lclpnet.ap2.impl.map.PropertyUtil;
 import work.lclpnet.ap2.impl.util.world.WalkableBlockPredicate;
 import work.lclpnet.gaco.ds.BVH;
 import work.lclpnet.gaco.ds.BlockBox;
@@ -68,31 +67,30 @@ public class MSLoader {
     }
 
     private @NotNull Result loadSync() {
-        var clusterDefs = parseClusterDefinitions(map.getProperty("clusters"));
+        var clusterDefs = parseClusterDefinitions(PropertyUtil.optMap(map.getProperties(), "clusters"));
 
         MinecraftServer server = Objects.requireNonNull(world.getServer());
 
         var session = ((MinecraftServerAccessor) server).getStorageSource();
         Path dir = session.getDimensionPath(world.dimension()).resolve("structures");
 
-        JSONObject wallCfg = map.requireProperty("default-connector-wall");
+        Map<?, ?> wallCfg = PropertyUtil.getMap(map.getProperties(), "default-connector-wall");
         var defaultConnectorWall = parseConnectorWall(wallCfg, dir);
 
-        JSONObject piecesConfig = map.requireProperty("pieces");
-        String startPieceName = map.requireProperty("start-piece");
+        Map<?, ?> piecesConfig = PropertyUtil.getMap(map.getProperties(), "pieces");
+        String startPieceName = PropertyUtil.getString(map.getProperties(), "start-piece");
 
-        var pieces = new ArrayList<StructurePiece>(piecesConfig.length());
+        var pieces = new ArrayList<StructurePiece>(piecesConfig.size());
         StructurePiece startPiece = null;
 
         var debugOffset = DEBUG_PIECES ? new DebugOffset() : null;
 
-        for (String name : piecesConfig.keySet()) {
+        for (var entry : piecesConfig.entrySet()) {
+            String name = String.valueOf(entry.getKey());
             Path path = dir.resolve(name + ".nbt");
 
-            JSONObject config = piecesConfig.optJSONObject(name);
-
-            if (config == null) {
-                logger.error("Expected JSONObject as value of piece {}", name);
+            if (!(entry.getValue() instanceof Map<?, ?> config)) {
+                logger.error("Expected map as value of piece {}", name);
                 continue;
             }
 
@@ -114,22 +112,23 @@ public class MSLoader {
         return new Result(pieces, startPiece, defaultConnectorWall);
     }
 
-    private Map<String, ClusterDef> parseClusterDefinitions(@Nullable JSONObject rootCfg) {
+    private Map<String, ClusterDef> parseClusterDefinitions(@Nullable Map<?, ?> rootCfg) {
         if (rootCfg == null) {
             return Map.of();
         }
 
-        Map<String, ClusterDef> clusterDefs = new HashMap<>(rootCfg.length());
+        Map<String, ClusterDef> clusterDefs = new HashMap<>(rootCfg.size());
 
-        for (String name : rootCfg.keySet()) {
-            Object o = rootCfg.get(name);
+        for (var entry : rootCfg.entrySet()) {
+            String name = String.valueOf(entry.getKey());
+            Object o = entry.getValue();
 
-            if (!(o instanceof JSONObject cfg)) {
-                logger.warn("Invalid cluster definition {} expected JSONObject but got {}", name, o);
+            if (!(o instanceof Map<?, ?> cfg)) {
+                logger.warn("Invalid cluster definition {} expected map but got {}", name, o);
                 continue;
             }
 
-            var def = ClusterDef.fromJson(cfg, logger);
+            var def = ClusterDef.fromProps(cfg, logger);
 
             if (def != null) {
                 clusterDefs.put(name, def);
@@ -139,16 +138,16 @@ public class MSLoader {
         return clusterDefs;
     }
 
-    private ConnectorWall parseConnectorWall(JSONObject json, Path structureDir) {
-        var array = json.optJSONArray("palette");
+    private ConnectorWall parseConnectorWall(Map<?, ?> config, Path structureDir) {
+        var array = PropertyUtil.optList(config, "palette");
 
         if (array != null) {
-            var states = BlockPalette.parseStatesFromJson(array, logger);
+            var states = BlockPalette.parseStates(array, logger);
             BlockPalette palette = new BlockPalette(states);
             return new PaletteConnectorWall(palette);
         }
 
-        var structName = json.optString("structure");
+        var structName = PropertyUtil.optString(config, "structure");
 
         if (structName != null) {
             Path path = structureDir.resolve(structName + ".nbt");
@@ -171,7 +170,7 @@ public class MSLoader {
     }
 
     @Nullable
-    private StructurePiece parsePiece(Path path, JSONObject config, Map<String, ClusterDef> clusterDefs, @Nullable DebugOffset debugOffset) {
+    private StructurePiece parsePiece(Path path, Map<?, ?> config, Map<String, ClusterDef> clusterDefs, @Nullable DebugOffset debugOffset) {
         if (!Files.isRegularFile(path)) return null;
 
         BlockStructure struct;
@@ -201,12 +200,12 @@ public class MSLoader {
 
         BVH bounds = buildBounds(insideMask, debugger);
 
-        float weight = config.optFloat("weight", 1.0f);
-        int maxCount = config.optInt("max-count", -1);
-        boolean connectSame = config.optBoolean("connect-same", true);
-        int minDistance = config.optInt("min-distance", 0);
-        boolean updateBlocks = config.optBoolean("update-blocks", false);
-        boolean noUnstuck = config.optBoolean("no-unstuck", false);
+        float weight = PropertyUtil.optFloat(config, "weight", 1.0f);
+        int maxCount = PropertyUtil.optInt(config, "max-count", -1);
+        boolean connectSame = PropertyUtil.optBoolean(config, "connect-same", true);
+        int minDistance = PropertyUtil.optInt(config, "min-distance", 0);
+        boolean updateBlocks = PropertyUtil.optBoolean(config, "update-blocks", false);
+        boolean noUnstuck = PropertyUtil.optBoolean(config, "no-unstuck", false);
 
         List<BlockBox> extraGeneratorBounds = parseExtraGeneratorBounds(config);
 
@@ -227,15 +226,15 @@ public class MSLoader {
         return piece;
     }
 
-    private List<BlockBox> parseExtraGeneratorBounds(JSONObject config) {
-        JSONArray array = config.optJSONArray("extra-generator-bounds");
+    private List<BlockBox> parseExtraGeneratorBounds(Map<?, ?> config) {
+        List<?> array = PropertyUtil.optList(config, "extra-generator-bounds");
 
         if (array == null) return List.of();
 
-        List<BlockBox> extraBounds = new ArrayList<>(array.length());
+        List<BlockBox> extraBounds = new ArrayList<>(array.size());
 
         for (Object o : array) {
-            if (!(o instanceof JSONArray tuple)) {
+            if (!(o instanceof List<?> tuple)) {
                 logger.warn("Unexpected array element for extra generator bounds of type {}", o != null ? o.getClass().getSimpleName() : null);
                 continue;
             }
@@ -383,14 +382,14 @@ public class MSLoader {
         return Vec3.atBottomCenterOf(spawn);
     }
 
-    private Set<ClusterDef> parseClusters(Path path, JSONObject config, Map<String, ClusterDef> clusterDefs) {
-        JSONArray clustersArray = config.optJSONArray("clusters");
+    private Set<ClusterDef> parseClusters(Path path, Map<?, ?> config, Map<String, ClusterDef> clusterDefs) {
+        List<?> clustersArray = PropertyUtil.optList(config, "clusters");
 
         if (clustersArray == null) {
             return Set.of();
         }
 
-        Set<ClusterDef> clusters = new LinkedHashSet<>(clustersArray.length());
+        Set<ClusterDef> clusters = new LinkedHashSet<>(clustersArray.size());
 
         for (Object o : clustersArray) {
             if (!(o instanceof String name)) {

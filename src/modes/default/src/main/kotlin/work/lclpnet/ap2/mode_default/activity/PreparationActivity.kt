@@ -27,7 +27,6 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.criteria.ObjectiveCriteria
 import org.joml.Vector3d
-import org.json.JSONObject
 import org.slf4j.Logger
 import work.lclpnet.activity.Activity
 import work.lclpnet.activity.ComponentActivity
@@ -47,6 +46,12 @@ import work.lclpnet.ap2.impl.base.GameQueue
 import work.lclpnet.ap2.impl.data.DataManager
 import work.lclpnet.ap2.impl.map.MapFacade
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.getNumber
+import work.lclpnet.ap2.impl.map.identifier
+import work.lclpnet.ap2.impl.map.optDouble
+import work.lclpnet.ap2.impl.map.optMap
 import work.lclpnet.ap2.impl.music.MusicHelper
 import work.lclpnet.ap2.impl.util.IconMaker
 import work.lclpnet.ap2.impl.util.title.AnimatedTitle
@@ -314,10 +319,10 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     }
 
     private fun displayGameQueue() {
-        val gameQueue = map!!.getProperty<JSONObject?>("game-queue") ?: return
+        val gameQueue = map!!.properties.optMap("game-queue") ?: return
 
-        val pos = MapUtil.readVec3d(gameQueue.getJSONArray("pos"))
-        val height = max(1.0, gameQueue.getDouble("height"))
+        val pos = MapUtil.readVec3d(gameQueue.getList("pos"))
+        val height = max(1.0, gameQueue.getNumber("height").toDouble())
         val yaw = Math.toRadians(gameQueue.optDouble("yaw", 0.0) + 90f)
 
         val scene = Scene(MixedMountContext(world, dynamicEntityManager))
@@ -790,7 +795,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             { player, map -> IconMaker.createIcon(map, player, translations, dataManager) },
             { player, map -> map.getName(translations.getLanguage(player)) },
             { gameMap, player ->
-                val mapId = gameMap.descriptor.identifier
+                val mapId = gameMap.identifier
                 args.miniGameArgs.mapFacade.forceMap(mapId)
                 player.sendSystemMessage(Component.literal("Next map will be \"$mapId\""))
             }

@@ -23,6 +23,8 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useTaskDisplay
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getString
 import work.lclpnet.ap2.impl.util.effect.ApEffects
 import work.lclpnet.ap2.impl.util.movement.CooldownMovementBlocker
 import work.lclpnet.ap2.impl.util.movement.MovementBlocker
@@ -38,7 +40,7 @@ private val PlatformsMaterialized = Stat("platforms_materialized", 0)
 private val PlatformsBroken = Stat("platforms_broken", 0, higherIsBetter = false)
 
 private fun removeGate(map: GameMap, world: ServerLevel) {
-    val gate = MapUtil.readBox(map.requireProperty("gate"))
+    val gate = MapUtil.readBox(map.properties.getList("gate"))
     val air = Blocks.AIR.defaultBlockState()
     for (pos in gate) {
         world.setBlockAndUpdate(pos, air)
@@ -83,7 +85,7 @@ class MirrorHopInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: Gam
     }
 
     override fun go() {
-        val goal = MapUtil.readBox(map.requireProperty("goal"))
+        val goal = MapUtil.readBox(map.properties.getList("goal"))
 
         movementObserver.init(gameHandle.hooks, gameHandle.server)
 
@@ -136,7 +138,7 @@ class MirrorHopInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: Gam
 
     private fun solidifyPlatform(platform: MirrorHopChoices.Platform) {
         val ground = platform.ground
-        val solid = MapUtil.readBlockState(map.requireProperty("solid_material"))
+        val solid = MapUtil.readBlockState(map.properties.getString("solid_material"))
 
         for (pos in ground) {
             level.setBlockAndUpdate(pos, solid)

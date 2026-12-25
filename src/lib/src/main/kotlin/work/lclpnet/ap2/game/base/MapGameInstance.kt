@@ -5,14 +5,14 @@ import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.InteractionResult
-import org.json.JSONArray
-import org.json.JSONObject
 import work.lclpnet.ap2.ext.*
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.MiniGameInstance
 import work.lclpnet.ap2.game.util.GameStartSequence
 import work.lclpnet.ap2.game.util.configureDefaults
 import work.lclpnet.ap2.impl.game.GameCommons
+import work.lclpnet.ap2.impl.map.optList
+import work.lclpnet.ap2.impl.map.optMap
 import work.lclpnet.ap2.impl.util.TranslationUtil
 import work.lclpnet.ap2.impl.util.effect.ApEffect
 import work.lclpnet.ap2.impl.util.effect.ApEffects
@@ -87,7 +87,7 @@ abstract class MapGameInstance(
             )
         }
 
-        val authors = Component.literal(map.getAuthors().joinToString(", ") { str ->
+        val authors = Component.literal(map.authors.joinToString(", ") { str ->
             dataManager.string(str)
         }).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)
 
@@ -97,30 +97,24 @@ abstract class MapGameInstance(
     }
 
     private fun loadMapProperties() {
-        val prop = map.getProperty<Any?>("properties")
+        val props = map.properties.optMap("properties") ?: return
 
-        if (prop !is JSONObject) return
-
-        for (key in prop.keySet()) {
-            val id = Identifier.tryParse(key)
+        for ((key, value) in props) {
+            val id = Identifier.tryParse(key.toString())
 
             if (id == null) {
                 logger.warn("Invalid map property identifier {}", key)
                 continue
             }
 
-            val obj = prop.get(key)
-
-            mapProperties.set(id, obj)
+            mapProperties.set(id, value)
         }
     }
 
     private fun applyMapEffects() {
-        val prop = map.getProperty<Any?>("effects")
+        val list = map.properties.optList("effects") ?: return
 
-        if (prop !is JSONArray) return
-
-        val effects = ApEffects.fromJson(prop, gameHandle.logger)
+        val effects = ApEffects.fromList(list, gameHandle.logger)
 
         enableEffects(effects)
     }

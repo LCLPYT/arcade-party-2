@@ -24,7 +24,6 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.level.gamerules.GameRules
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.criteria.ObjectiveCriteria
-import org.json.JSONArray
 import work.lclpnet.ap2.api.stats.CommonStats
 import work.lclpnet.ap2.api.stats.CommonStats.DamageDealt
 import work.lclpnet.ap2.api.stats.CommonStats.Deaths
@@ -38,6 +37,7 @@ import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.FFAGameInstance
 import work.lclpnet.ap2.game.data.IntScoreDataContainer
 import work.lclpnet.ap2.game.util.*
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.DeathMessages
 import work.lclpnet.ap2.impl.util.ItemHelper.unbreakable
 import work.lclpnet.ap2.impl.util.TextUtil
@@ -100,8 +100,7 @@ class OneInTheChamberInstance(gameHandle: MiniGameHandle, level: ServerLevel, ma
             set(GameRules.FALL_DAMAGE, false)
         }
 
-        val spawnsJson: JSONArray = map.requireProperty("random-spawns")
-        respawn.loadSpawnPoints(spawnsJson)
+        respawn.loadSpawnPoints(map.properties.getList("random-spawns"))
 
         val hooks = gameHandle.hooks
         movementBlocker.init(hooks)

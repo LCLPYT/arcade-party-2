@@ -41,6 +41,9 @@ import work.lclpnet.ap2.game.pig_race.util.PRScoreboard
 import work.lclpnet.ap2.game.pig_race.util.createSegmentedPath
 import work.lclpnet.ap2.game.util.useDataContainer
 import work.lclpnet.ap2.game.util.usePlayerDynamicTaskDisplay
+import work.lclpnet.ap2.impl.map.optInt
+import work.lclpnet.ap2.impl.map.optNumber
+import work.lclpnet.ap2.impl.map.optString
 import work.lclpnet.ap2.impl.music.MusicHelper
 import work.lclpnet.ap2.impl.util.ApRegistries
 import work.lclpnet.ap2.impl.util.Fireworks

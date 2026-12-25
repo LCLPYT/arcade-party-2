@@ -33,6 +33,7 @@ import work.lclpnet.ap2.game.base.EliminationGameInstance
 import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.useSurvivalMode
+import work.lclpnet.ap2.impl.map.optDouble
 import work.lclpnet.ap2.impl.util.world.SpawnFinder
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
@@ -245,8 +246,7 @@ class SnowballFightInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
     override fun teleportPlayers() {
         val random = Random()
 
-        val spacingValue = map.getProperty<Number?>("spawn-spacing")
-        val spacing = spacingValue?.toDouble() ?: 16.0
+        val spacing = map.properties.optDouble("spawn-spacing", 16.0)
 
         val spawns = SpawnFinder(spacing, commons().debugController())
         val available = spawns.findSpawns(level, map)

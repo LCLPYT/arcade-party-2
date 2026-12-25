@@ -12,7 +12,7 @@ import work.lclpnet.ap2.game.team.TeamSpawnAccess
 import work.lclpnet.ap2.game.util.useLastRemainingTeamListener
 import work.lclpnet.ap2.game.util.useTeamWinManager
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.namedSpawnPositionsAndRotation
 import work.lclpnet.kibu.hook.util.PositionRotation
 import java.util.*
 import kotlin.concurrent.Volatile
@@ -33,7 +33,7 @@ abstract class TeamGameInstance(
         ::teamEliminated
     )
     @Volatile
-    private var teamSpawns: MutableMap<String, PositionRotation>? = null
+    private var teamSpawns: Map<String, PositionRotation>? = null
 
     protected open fun participantRemoved(player: ServerPlayer) {
 
@@ -48,7 +48,7 @@ abstract class TeamGameInstance(
             val spawn = getSpawn(team)
 
             if (spawn == null) {
-                logger.error("No spawn configured for team {} in map {}", team.key.id, map.descriptor.identifier)
+                logger.error("No spawn configured for team {} in map {}", team.key.id, map.id)
                 continue
             }
 
@@ -61,7 +61,7 @@ abstract class TeamGameInstance(
     override fun getSpawn(team: Team): PositionRotation? =
         this.spawns[team.key.id]
 
-    private val spawns: MutableMap<String, PositionRotation>
+    private val spawns: Map<String, PositionRotation>
         get() {
             if (teamSpawns != null) {
                 return teamSpawns!!
@@ -69,7 +69,7 @@ abstract class TeamGameInstance(
 
             synchronized(this) {
                 if (teamSpawns != null) return teamSpawns!!
-                val spawns = MapUtils.getNamedSpawnPositionsAndRotation(map)
+                val spawns = map.namedSpawnPositionsAndRotation
                 teamSpawns = Collections.unmodifiableMap(spawns)
             }
 

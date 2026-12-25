@@ -16,7 +16,6 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
-import org.json.JSONArray
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.data.type.PlayerRef
 import work.lclpnet.ap2.game.fine_tuning.melody.FakeNoteBlockPlayer
@@ -25,6 +24,8 @@ import work.lclpnet.ap2.game.fine_tuning.melody.Note
 import work.lclpnet.ap2.game.fine_tuning.melody.PlayMelodyTask
 import work.lclpnet.ap2.game.util.WinManager
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getNumber
 import work.lclpnet.ap2.impl.util.ColorUtil
 import work.lclpnet.ap2.impl.util.SoundHelper
 import work.lclpnet.ap2.impl.util.movement.SimpleMovementBlocker
@@ -71,11 +72,11 @@ class StagePhase(
     }
 
     private fun readStageProps() {
-        presenterPos = MapUtil.readBlockPos(map.requireProperty("presenter-pos"))
-        presenterYaw = MapUtil.readAngle(map.requireProperty("presenter-yaw"))
+        presenterPos = MapUtil.readBlockPos(map.properties.getList("presenter-pos"))
+        presenterYaw = MapUtil.readAngle(map.properties.getNumber("presenter-yaw"))
 
-        val json: JSONArray = map.requireProperty("presenter-note-blocks")
-        val presenterNoteBlocks = FineTuningSetup.readNoteBlockLocations(json, gameHandle.logger)
+        val locations = map.properties.getList("presenter-note-blocks")
+        val presenterNoteBlocks = FineTuningSetup.readNoteBlockLocations(locations, gameHandle.logger)
 
         val notes = IntArray(presenterNoteBlocks.size) { Note.FIS3.ordinal }
         val instruments = Array(presenterNoteBlocks.size) { NoteBlockInstrument.HARP }

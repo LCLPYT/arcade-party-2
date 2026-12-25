@@ -1,12 +1,12 @@
 package work.lclpnet.ap2.game.fine_tuning
 
 import net.minecraft.server.level.ServerLevel
-import org.json.JSONArray
 import work.lclpnet.ap2.api.stats.CommonStats
 import work.lclpnet.ap2.api.stats.Stat
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.FFAGameInstance
 import work.lclpnet.ap2.game.util.*
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.game.map.GameMap
 import java.util.*
 
@@ -37,8 +37,8 @@ class FineTuningInstance(
     }
 
     override fun prepare() {
-        val json: JSONArray = map.requireProperty("room-note-blocks")
-        val noteBlockLocations = FineTuningSetup.readNoteBlockLocations(json, gameHandle.logger)
+        val locations = map.properties.getList("room-note-blocks")
+        val noteBlockLocations = FineTuningSetup.readNoteBlockLocations(locations, gameHandle.logger)
         setup.teleportParticipants(noteBlockLocations)
 
         val rooms: Map<UUID, FineTuningRoom> = setup.rooms

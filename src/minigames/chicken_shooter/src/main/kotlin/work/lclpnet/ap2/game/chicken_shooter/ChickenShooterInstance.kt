@@ -36,6 +36,10 @@ import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.FFAGameInstance
 import work.lclpnet.ap2.game.util.*
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getNumber
+import work.lclpnet.ap2.impl.map.optList
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.util.ItemHelper
 import work.lclpnet.ap2.impl.util.ItemHelper.unbreakable
 import work.lclpnet.ap2.impl.util.world.BfsWorldScanner
@@ -44,7 +48,7 @@ import work.lclpnet.ap2.util.useGameRules
 import work.lclpnet.ap2.util.world.SizedSpaceFinder
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnPosition
 import work.lclpnet.kibu.access.entity.PlayerInventoryAccess
 import work.lclpnet.kibu.access.entity.ServerPlayerAccess
 import work.lclpnet.kibu.hook.entity.ProjectileCanHitCallback
@@ -86,7 +90,7 @@ class ChickenShooterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
             set(GameRules.SHOW_ADVANCEMENT_MESSAGES, false)
         }
 
-        despawnHeight = map.requireProperty("despawn-height")
+        despawnHeight = map.properties.getNumber("despawn-height").toInt()
 
         findChickenSpawner()
 
@@ -138,8 +142,8 @@ class ChickenShooterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
     }
 
     override fun teleportPlayers() {
-        val scanBox = map.properties.optJSONArray("spawn-scan-bounds")?.let { MapUtil.readBox(it) } ?: return
-        val scanStart = BlockPos.containing(MapUtils.getSpawnPosition(map))
+        val scanBox = map.properties.optList("spawn-scan-bounds")?.let { MapUtil.readBox(it) } ?: return
+        val scanStart = BlockPos.containing(map.spawnPosition)
         val spacing = map.properties.optNumber("spawn-spacing", 8.0).toDouble()
 
         teleportToRandomSpawns(scanBox, listOf(scanStart), spacing)
@@ -172,8 +176,8 @@ class ChickenShooterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
     }
 
     private fun findChickenSpawner() {
-        val chickenBox = MapUtil.readBox(map.requireProperty("chicken-spawn-bounds"))
-        val chickenScanStart = MapUtil.readBlockPos(map.requireProperty("chicken-spawn-scan-start"))
+        val chickenBox = MapUtil.readBox(map.properties.getList("chicken-spawn-bounds"))
+        val chickenScanStart = MapUtil.readBlockPos(map.properties.getList("chicken-spawn-scan-start"))
 
         val adjacentBlocks = CardinalAdjacentBlocks {
             chickenBox.contains(it) && level.getBlockState(it).getCollisionShape(level, it).isEmpty

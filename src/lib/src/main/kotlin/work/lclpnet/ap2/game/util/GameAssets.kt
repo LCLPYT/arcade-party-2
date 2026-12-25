@@ -12,9 +12,7 @@ import java.io.IOException
 import java.io.InputStream
 
 fun GameMap.assetPath(path: String): AssetPath {
-    val mapPath = descriptor.getMapPath()
-
-    return AssetPath.of(mapPath, path)
+    return AssetPath.of(id, path)
 }
 
 @Throws(IOException::class)

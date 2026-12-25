@@ -40,7 +40,7 @@ import work.lclpnet.ap2.impl.util.math.MathUtil;
 import work.lclpnet.ap2.impl.util.world.ChunkPersistence;
 import work.lclpnet.game.impl.prot.ProtectionTypes;
 import work.lclpnet.game.map.GameMap;
-import work.lclpnet.game.map.MapUtils;
+import work.lclpnet.game.map.MapUtilsKt;
 import work.lclpnet.kibu.cmd.type.CommandRegistrar;
 import work.lclpnet.kibu.scheduler.Ticks;
 import work.lclpnet.kibu.scheduler.api.TaskScheduler;
@@ -165,7 +165,7 @@ public class MazeScapeInstance extends EliminationGameInstance {
         GameMap map = getMap();
         Matrix3i transformation = oriented.transformation();
 
-        float yaw = MapUtils.getSpawnYaw(map);
+        float yaw = MapUtilsKt.getSpawnYaw(map);
         yaw = MathUtil.rotateYaw(yaw, transformation, new Vector3d());
 
         ServerLevel world = getLevel();

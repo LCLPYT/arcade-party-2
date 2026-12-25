@@ -22,6 +22,7 @@ import work.lclpnet.ap2.game.data.type.TeamRef
 import work.lclpnet.ap2.game.player.ParticipantListener
 import work.lclpnet.ap2.game.team.Team
 import work.lclpnet.ap2.game.team.TeamManager
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.util.scoreboard.CustomScoreboardObjective
 import work.lclpnet.ap2.util.scoreboard.TranslatedScoreboardObjective
 import work.lclpnet.combatctl.impl.CombatStyles

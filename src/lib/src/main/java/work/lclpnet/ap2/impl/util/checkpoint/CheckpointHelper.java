@@ -16,10 +16,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import org.json.JSONObject;
 import work.lclpnet.ap2.api.util.action.Action;
 import work.lclpnet.ap2.api.util.heads.PlayerHead;
 import work.lclpnet.ap2.impl.map.MapUtil;
+import work.lclpnet.ap2.impl.map.PropertyUtil;
 import work.lclpnet.ap2.impl.util.ApRegistries;
 import work.lclpnet.ap2.impl.util.heads.PlayerHeads;
 import work.lclpnet.gaco.collisions.util.PlayerAction;
@@ -32,6 +32,7 @@ import work.lclpnet.kibu.hook.entity.PlayerInteractionHooks;
 import work.lclpnet.kibu.hook.player.PlayerMoveCallback;
 import work.lclpnet.kibu.translate.Translations;
 
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
@@ -92,10 +93,10 @@ public class CheckpointHelper {
         return Action.create(hook);
     }
 
-    public static Checkpoint fromJson(JSONObject json) {
-        BlockPos pos = MapUtil.readBlockPos(json.getJSONArray("pos"));
-        float yaw = json.has("yaw") ? MapUtil.readAngle(json.getNumber("yaw")) : 0f;
-        BlockBox box = MapUtil.readBox(json.getJSONArray("bounds"));
+    public static Checkpoint fromProps(Map<?, ?> props) {
+        BlockPos pos = MapUtil.readBlockPos(PropertyUtil.getList(props, "pos"));
+        float yaw = props.containsKey("yaw") ? MapUtil.readAngle(PropertyUtil.getNumber(props, "yaw")) : 0f;
+        BlockBox box = MapUtil.readBox(PropertyUtil.getList(props, "bounds"));
 
         return new Checkpoint(Vec3.atBottomCenterOf(pos), yaw, 0f, box);
     }

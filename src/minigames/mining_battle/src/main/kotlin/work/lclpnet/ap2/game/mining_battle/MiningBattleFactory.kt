@@ -7,6 +7,7 @@ import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.MiniGameInstance
 import work.lclpnet.ap2.game.util.openRandomMap
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import java.util.*
 
 class MiningBattleFactory : MiniGameFactory {
@@ -20,9 +21,9 @@ class MiningBattleFactory : MiniGameFactory {
         ore.init()
 
         val material = mutableSetOf<BlockState>()
-        MapUtil.readBlockStates(map.requireProperty("material"), material, handle.logger)
+        MapUtil.readBlockStates(map.properties.getList("material"), material, handle.logger)
 
-        val box = MapUtil.readBox(map.requireProperty("mining-box"))
+        val box = MapUtil.readBox(map.properties.getList("mining-box"))
 
         MiningBattleGenerator(ore, box, material).generateOre(level)
 

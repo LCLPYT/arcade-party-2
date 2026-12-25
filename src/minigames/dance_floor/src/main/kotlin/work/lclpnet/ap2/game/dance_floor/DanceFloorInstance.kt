@@ -10,7 +10,6 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.scores.Team
-import org.json.JSONObject
 import work.lclpnet.ap2.api.music.ConfiguredSong
 import work.lclpnet.ap2.api.music.SongWrapper
 import work.lclpnet.ap2.api.stats.CommonStats
@@ -27,6 +26,8 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useSurvivalMode
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.music.SongHandler
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.impl.util.SoundHelper
@@ -118,10 +119,10 @@ class DanceFloorInstance(
     }
 
     private fun readSpectatorSpawns() {
-        for (item in map.properties.getJSONArray("spectator-spawns")) {
-            if (item !is JSONObject) continue
+        for (item in map.properties.getList("spectator-spawns")) {
+            if (item !is Map<*, *>) continue
 
-            val spawn = MapUtil.readCenteredVec3d(item.getJSONArray("spawn"))
+            val spawn = MapUtil.readCenteredVec3d(item.getList("spawn"))
             val yaw = MapUtil.readAngle(item.optNumber("yaw", 0))
 
             spectatorSpawns.add(PositionRotation(spawn.x, spawn.y, spawn.z, yaw, 0f))

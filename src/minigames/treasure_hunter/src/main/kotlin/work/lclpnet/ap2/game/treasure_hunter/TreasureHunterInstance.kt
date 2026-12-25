@@ -30,6 +30,7 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useSurvivalMode
 import work.lclpnet.ap2.game.util.useTaskDisplay
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.ItemHelper
 import work.lclpnet.ap2.impl.util.ItemHelper.unbreakable
 import work.lclpnet.ap2.util.useGameRules
@@ -64,7 +65,7 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
             set(GameRules.ENTITY_DROPS, false)
         }
 
-        MapUtil.readBlockStates(map.requireProperty("materials"), materials, gameHandle.logger)
+        MapUtil.readBlockStates(map.properties.getList("materials"), materials, gameHandle.logger)
 
         val participants = gameHandle.participants
         val translations = gameHandle.translations
@@ -156,7 +157,7 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
     }
 
     private fun placeChest() {
-        val box = MapUtil.readBox(map.requireProperty("chest-area"))
+        val box = MapUtil.readBox(map.properties.getList("chest-area"))
         val chestAreaList = ArrayList<BlockPos>()
 
         for (block in box) {

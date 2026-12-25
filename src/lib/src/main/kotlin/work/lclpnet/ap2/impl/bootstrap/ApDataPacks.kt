@@ -104,7 +104,7 @@ class ApDataPacks(
         while (it.hasNext()) {
             val map = it.next()
 
-            val directory = dir.resolve(map.descriptor.getMapPath())
+            val directory = dir.resolve(map.id)
 
             try {
                 if (Files.exists(directory)) {
@@ -117,7 +117,7 @@ class ApDataPacks(
 
                 offerPacksFrom(directory, sink)
             } catch (e: IOException) {
-                logger.error("Failed fetch data packs of map {}: failed to pull", map, e)
+                logger.error("Failed fetch data packs of map {}: failed to pull", map.id, e)
             }
         }
     }

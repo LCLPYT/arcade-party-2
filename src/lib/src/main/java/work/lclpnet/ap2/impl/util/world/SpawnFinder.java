@@ -10,13 +10,14 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import work.lclpnet.ap2.api.util.world.BlockPredicate;
 import work.lclpnet.ap2.impl.map.MapUtil;
+import work.lclpnet.ap2.impl.map.PropertyUtil;
 import work.lclpnet.ap2.impl.util.debug.DebugController;
 import work.lclpnet.ap2.util.world.AdjacentBlocks;
 import work.lclpnet.ap2.util.world.SizedSpaceFinder;
 import work.lclpnet.ap2.util.world.WorldScanner;
 import work.lclpnet.gaco.ds.BlockBox;
 import work.lclpnet.game.map.GameMap;
-import work.lclpnet.game.map.MapUtils;
+import work.lclpnet.game.map.MapUtilsKt;
 
 import java.util.*;
 
@@ -34,9 +35,9 @@ public class SpawnFinder {
     }
 
     public List<Vec3> findSpawns(ServerLevel world, GameMap map) {
-        BlockBox bounds = MapUtil.readBox(map.requireProperty("bounds"));
+        BlockBox bounds = MapUtil.readBox(PropertyUtil.getList(map.getProperties(), "bounds"));
 
-        Vec3 spawnPosition = MapUtils.getSpawnPosition(map);
+        Vec3 spawnPosition = MapUtilsKt.getSpawnPosition(map);
 
         BlockPos start = new BlockPos(
                 (int) Math.floor(spawnPosition.x()),

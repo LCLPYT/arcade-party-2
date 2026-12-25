@@ -50,6 +50,8 @@ import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.useSurvivalMode
 import work.lclpnet.ap2.game.util.useTaskTimer
 import work.lclpnet.ap2.game.util.useTeamStats
+import work.lclpnet.ap2.impl.map.optBoolean
+import work.lclpnet.ap2.impl.map.optString
 import work.lclpnet.ap2.impl.util.handler.VisualCooldown
 import work.lclpnet.ap2.util.scoreboard.TranslatedScoreboardObjective
 import work.lclpnet.ap2.util.scoreboard.setupTranslatedSidebarObjective
