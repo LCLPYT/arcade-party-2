@@ -71,7 +71,7 @@ public class JumpAndRun {
 
         AssetPath path = AssetPath.of(map.getDescriptor().getMapPath())
                 .resolve("modules")
-                .resolve(module.path() + ".tar.xz");
+                .resolve(module.path() + ".tar.zstd");
 
         Identifier id = map.getDescriptor().getIdentifier().withSuffix("/modules/" + module.path());
 
