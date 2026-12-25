@@ -30,9 +30,8 @@ import work.lclpnet.ap2.util.FontService
 import work.lclpnet.ap2.util.ServerViewDistanceManager
 import work.lclpnet.ap2.util.TablistManager
 import work.lclpnet.ap2.util.scoreboard.CustomScoreboardManager
-import work.lclpnet.game.api.WorldFacade
+import work.lclpnet.game.api.LevelFacade
 import work.lclpnet.game.impl.LevelContainer
-import work.lclpnet.game.impl.WorldContainer
 import work.lclpnet.game.impl.prot.BasicProtector
 import work.lclpnet.game.impl.prot.MutableProtectionConfig
 import work.lclpnet.game.util.ProtectorUtils
@@ -81,7 +80,7 @@ class DefaultMiniGameHandle(
     private var subWorldManagerInstance: SubWorldManager? = null
 
     @Volatile
-    private var worldContainer: WorldContainer? = null
+    private var levelContainer: LevelContainer? = null
 
     private var level: ServerLevel? = null
 
@@ -114,7 +113,7 @@ class DefaultMiniGameHandle(
     override val gameInfo: GameInfo
         get() = game
 
-    override val worldFacade: WorldFacade
+    override val levelFacade: LevelFacade
         get() = args.miniGameArgs.levelFacade
 
     override val mapFacade: MapFacade
@@ -169,13 +168,12 @@ class DefaultMiniGameHandle(
             synchronized(this) {
                 subWorldManagerInstance?.let { return it }
 
-                val repo = mapFacade.assetRepository
                 val server = this.server
 
                 container = LevelContainer(server)
-                manager = SubWorldManager(repo, server, container, logger)
+                manager = SubWorldManager(mapFacade, server, container)
 
-                worldContainer = container
+                levelContainer = container
                 subWorldManagerInstance = manager
             }
 
@@ -316,7 +314,8 @@ class DefaultMiniGameHandle(
 
         playerUtil.updatePlayerListNames()
 
-        worldContainer?.unload()
+        subWorldManagerInstance?.close()
+        levelContainer?.unload()
 
         args.viewDistanceManager.reset()
     }

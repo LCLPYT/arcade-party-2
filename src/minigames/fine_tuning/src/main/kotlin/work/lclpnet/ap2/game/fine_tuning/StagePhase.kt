@@ -54,14 +54,14 @@ class StagePhase(
 
     fun beginStage() {
         val server = gameHandle.server
-        val worldFacade = gameHandle.worldFacade
+        val levelFacade = gameHandle.levelFacade
         val playerUtil = gameHandle.playerUtil
 
         playerUtil.setDefaultGameMode(GameType.ADVENTURE)
 
         for (player in PlayerLookup.all(server)) {
             playerUtil.resetPlayer(player)
-            worldFacade.teleport(player)
+            levelFacade.teleport(player)
         }
 
         readStageProps()
@@ -206,13 +206,13 @@ class StagePhase(
         SoundHelper.playSound(server, SoundEvents.UI_LOOM_TAKE_RESULT, SoundSource.NEUTRAL, 0.5f, 1f)
 
         val player = announcePlayerAndGet(server, name, bestRef)
-        val worldFacade = gameHandle.worldFacade
+        val levelFacade = gameHandle.levelFacade
 
         gameHandle.scheduler.timeout(40) { ->
             playMelody(bestMelody.melody, bestMelody.offsets) {
                 if (player != null) {
                     movementBlocker.enableMovement(player)
-                    worldFacade.teleport(player)
+                    levelFacade.teleport(player)
                 }
                 beginWorstMelody()
             }
@@ -243,13 +243,13 @@ class StagePhase(
         SoundHelper.playSound(server, SoundEvents.UI_LOOM_TAKE_RESULT, SoundSource.NEUTRAL, 0.5f, 0f)
 
         val player = announcePlayerAndGet(server, name, worstRef)
-        val worldFacade = gameHandle.worldFacade
+        val levelFacade = gameHandle.levelFacade
 
         gameHandle.scheduler.timeout(40) { ->
             playMelody(worstMelody.melody, worstMelody.offsets) {
                 if (player != null) {
                     movementBlocker.enableMovement(player)
-                    worldFacade.teleport(player)
+                    levelFacade.teleport(player)
                 }
 
                 if (++melodyNumber == MELODY_COUNT) {

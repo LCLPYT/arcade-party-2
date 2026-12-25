@@ -8,16 +8,11 @@ import java.net.URI
 import java.nio.file.Path
 
 class Ap2Config : JsonConfig {
-    var mapsSource = listOf<URI>(URI.create("https://assets.lclpnet.work/v1/assets/release/maps/"))
     var songsSource = listOf<URI>(URI.create("https://assets.lclpnet.work/v1/assets/release/songs/"))
 
     constructor()
 
     constructor(json: JSONObject) {
-        if (json.has("maps_source")) {
-            this.mapsSource = readUriList(json, "maps_source")
-        }
-
         if (json.has("songs_source")) {
             this.songsSource = readUriList(json, "songs_source")
         }
@@ -26,7 +21,6 @@ class Ap2Config : JsonConfig {
     override fun toJson(): JSONObject {
         val json = JSONObject()
 
-        writeUriList(json, "maps_source", mapsSource)
         writeUriList(json, "songs_source", songsSource)
 
         return json

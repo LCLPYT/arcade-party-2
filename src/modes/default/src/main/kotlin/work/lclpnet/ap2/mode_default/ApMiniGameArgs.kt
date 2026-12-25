@@ -17,7 +17,7 @@ import work.lclpnet.kibu.translate.Translations
 /**
  * A container of objects required for starting a mini-game.
  * All objects in this class should be required in the scope of a mini-game, e.g. [work.lclpnet.kibu.translate.Translations],
- * [work.lclpnet.kibu.hook.HookStack], [work.lclpnet.kibu.scheduler.util.SchedulerStack], [work.lclpnet.game.api.WorldFacade] etc.
+ * [work.lclpnet.kibu.hook.HookStack], [work.lclpnet.kibu.scheduler.util.SchedulerStack], [work.lclpnet.game.api.LevelFacade] etc.
  * Other stuff that is required for the "base" game cycle, so outside the mini-game scope,
  * should rather go into the [work.lclpnet.ap2.mode_default.util.ApBaseArgs] container.
  */

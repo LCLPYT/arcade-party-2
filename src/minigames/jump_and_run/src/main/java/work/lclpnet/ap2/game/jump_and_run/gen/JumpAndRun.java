@@ -10,7 +10,6 @@ import work.lclpnet.ap2.game.jump_and_run.JumpAndRunModuleSchema;
 import work.lclpnet.ap2.impl.map.GameMapExtensions;
 import work.lclpnet.ap2.impl.map.schema.MapSchemaLoader;
 import work.lclpnet.ap2.impl.util.world.SubWorldManager;
-import work.lclpnet.gaco.asset.AssetPath;
 import work.lclpnet.gaco.ds.BlockBox;
 import work.lclpnet.gaco.ds.Checkpoint;
 import work.lclpnet.gaco.math.BlockFace;
@@ -70,13 +69,10 @@ public class JumpAndRun {
     public CompletableFuture<SubWorldManager.WorldWithData> loadModule() {
         JumpModule module = module();
 
-        AssetPath path = AssetPath.of(map.getId())
-                .resolve("modules")
-                .resolve(module.path() + ".tar.zstd");
-
+        String file = "modules/" + module.path() + ".tar.zstd";
         Identifier id = GameMapExtensions.getLevelId(map).withSuffix("/modules/" + module.path());
 
-        return subWorldManager.loadWorldWithData(path, id).thenCompose(res -> {
+        return subWorldManager.loadWorldWithData(map, file, id).thenCompose(res -> {
             setCurrent(res);
 
             return server.submit(() -> {

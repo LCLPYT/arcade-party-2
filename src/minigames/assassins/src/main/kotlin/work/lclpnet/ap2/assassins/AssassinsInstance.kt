@@ -124,7 +124,7 @@ class AssassinsInstance(
 
         for (player in allPlayers()) {
             if (!isParticipating(player)) {
-                gameHandle.worldFacade.teleport(player)
+                gameHandle.levelFacade.teleport(player)
             }
         }
     }

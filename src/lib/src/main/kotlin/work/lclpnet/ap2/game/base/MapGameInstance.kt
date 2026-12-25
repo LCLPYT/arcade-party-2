@@ -74,7 +74,7 @@ abstract class MapGameInstance(
 
     protected open fun teleportPlayers() {
         for (player in allPlayers()) {
-            gameHandle.worldFacade.teleport(player)
+            gameHandle.levelFacade.teleport(player)
         }
     }
 

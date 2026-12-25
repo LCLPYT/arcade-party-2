@@ -146,7 +146,7 @@ class ArcadePartyInstance(
             hookStack,
             commandStack,
             environment.schedulerStack,
-            result.worldFacade,
+            result.levelFacade,
             result.mapFacade,
             playerUtil,
             gameManager,

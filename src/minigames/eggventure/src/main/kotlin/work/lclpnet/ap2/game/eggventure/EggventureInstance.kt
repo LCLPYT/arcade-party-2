@@ -213,7 +213,7 @@ class EggventureInstance(
     }
 
     private fun reset(player: ServerPlayer) {
-        gameHandle.worldFacade.teleport(player)
+        gameHandle.levelFacade.teleport(player)
     }
 
     private fun checkNearbyEggs() {

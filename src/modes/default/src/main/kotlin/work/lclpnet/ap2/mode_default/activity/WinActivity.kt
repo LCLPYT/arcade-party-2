@@ -76,7 +76,7 @@ class WinActivity(
 
         scope.launch {
             try {
-                (val world, val map) = PreparationActivity.setupMap(args.miniGameArgs)
+                val [world, map] = openPreparationMap(args.miniGameArgs.mapFacade)
                 onReady(world, map)
             } catch (t: Throwable) {
                 if (t is CancellationException) {

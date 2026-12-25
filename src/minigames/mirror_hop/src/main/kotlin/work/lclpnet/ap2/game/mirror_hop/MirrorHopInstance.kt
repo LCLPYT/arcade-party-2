@@ -127,7 +127,7 @@ class MirrorHopInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: Gam
     private fun playerFell(player: ServerPlayer) {
         stats.increment(player, Falls)
 
-        gameHandle.worldFacade.teleport(player)
+        gameHandle.levelFacade.teleport(player)
 
         val ticks = Ticks.seconds(4)
         movementBlocker.disableMovement(player, ticks)

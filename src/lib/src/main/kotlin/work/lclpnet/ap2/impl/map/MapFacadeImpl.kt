@@ -1,19 +1,21 @@
 package work.lclpnet.ap2.impl.map
 
-import kotlinx.coroutines.*
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.withContext
 import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
-import org.apache.commons.io.FileUtils
 import org.slf4j.Logger
 import work.lclpnet.ap2.game.util.setupGameLevel
+import work.lclpnet.gaco.asset.AssetFetchResult
+import work.lclpnet.gaco.asset.AssetListingResult
+import work.lclpnet.gaco.asset.AssetService
 import work.lclpnet.game.api.LevelFacade
 import work.lclpnet.game.api.LevelOptions
 import work.lclpnet.game.map.*
-import work.lclpnet.game.map.MapDescriptor
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.world.KibuLevels
 import work.lclpnet.kibu.world.mixin.MinecraftServerAccessor
@@ -21,129 +23,103 @@ import work.lclpnet.map_api.GameMapApi
 import work.lclpnet.map_api.data.type.PositionData
 import xyz.nucleoid.fantasy.RuntimeLevelHandle
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.Path
+import java.io.InputStream
 
 class MapFacadeImpl(
     private val levelFacade: LevelFacade,
     private val mapRandomizer: MapRandomizer,
+    private val assetService: AssetService,
     private val mapService: MapService,
     private val server: MinecraftServer,
     private val logger: Logger,
 ) : MapFacade {
 
-    override suspend fun changeMap(assetId: String, options: LevelOptions): ServerLevel? {
-        val map = when (val res = mapService.fetchMap(assetId)) {
-            is FetchMapResult.Success -> res.map
+    override suspend fun listMaps(gameId: Identifier): List<GameMapRef> =
+        when (val res = mapService.listMaps(gameId.assetId)) {
+            is ListMapsResult.Success -> res.list.sortedBy { it.levelId }
 
-            else -> {
-                logger.error("Failed to fetch map {}: {}", assetId, res)
-                return null
+            is ListMapsResult.AssetFetchProblem -> when (res.reason) {
+                is AssetListingResult.AssetNotFound -> emptyList()
+                else -> throw MapException("Failed to list maps of $gameId: ${res.reason}")
             }
         }
 
-        try {
-            return levelFacade.changeLevel(
-                map.levelId,
-                options,
-                { level ->
-                    val data = GameMapApi.get(server).dataManager.awaitWorldData(level.dimension()).await()
+    override suspend fun openMap(assetId: String, options: LevelOptions): Pair<ServerLevel, GameMap> =
+        when (val res = mapService.fetchMap(assetId)) {
+            is FetchMapResult.Success -> openLevel(res.map, options) to res.map
+            else -> throw MapException("Failed to fetch map $assetId: $res")
+        }
 
-                    val spawn = data.get("spawn", PositionData) ?: run {
-                        val pos = map.spawnPosition
+    override suspend fun openRandomMap(gameId: Identifier, options: LevelOptions): Pair<ServerLevel, GameMap> {
+        val map = fetchRandomMap(gameId)
+        val level = openLevel(map, options)
 
-                        PositionRotation(pos.x(), pos.y(), pos.z(), map.spawnYaw, 0f)
-                    }
+        setupGameLevel(level)
 
-                    spawn
-                },
-                { key ->
-                    changeToYetUnloadedMap(map, key) ?: error("Failed to create runtime level $key for map ${map.id}")
+        return level to map
+    }
+
+    private suspend fun fetchRandomMap(gameId: Identifier): GameMap {
+        var candidates = listMaps(gameId)
+
+        while (candidates.isNotEmpty()) {
+            val ref = mapRandomizer.pickMap(gameId, candidates)
+
+            when (val res = mapService.fetchMap(ref)) {
+                is FetchMapResult.Success -> return res.map
+
+                else -> {
+                    logger.warn("Skipping unavailable map {}: {}", ref.id, res)
+                    candidates = candidates - ref
                 }
-            )
-        } catch (err: Throwable) {
-            if (err is CancellationException) {
-                currentCoroutineContext().ensureActive()
             }
-
-            logger.error("Failed to change level for map {}", map.id, err)
-
-            return null
-        }
-    }
-
-    private suspend fun changeToYetUnloadedMap(
-        map: GameMap,
-        key: ResourceKey<Level>
-    ): RuntimeLevelHandle? {
-        val session = (server as MinecraftServerAccessor).storageSource
-        val directory = session.getDimensionPath(key)
-
-        prepareMapFiles(map, directory)
-
-        return loadMap(key)
-    }
-
-    private suspend fun prepareMapFiles(map: GameMap, directory: Path) {
-        if (Files.exists(directory)) {
-            FileUtils.forceDelete(directory.toFile())
         }
 
-        when (val res = mapService.pullMap(map, directory)) {
-            is PullMapResult.Success -> {}
-
-            else -> logger.error("Failed to pull map {} to {}: {}", map.id, directory, res)
-        }
-    }
-
-    private suspend fun loadMap(key: ResourceKey<Level>): RuntimeLevelHandle = withContext(server.asCoroutineDispatcher()) {
-        KibuLevels.getInstance()
-            .getWorldManager(server)
-            .openPersistentLevel(key.identifier())
-            .orElseThrow { IllegalStateException("Failed to load map $key") }
-    }
-
-    override suspend fun openRandomMap(
-        gameId: Identifier,
-        mapOptions: LevelOptions,
-    ): Pair<ServerLevel, GameMap>? {
-        val map = mapRandomizer.nextMap(gameId)
-        val world = changeMap(map.asset.path, mapOptions) ?: return null
-
-        setupGameLevel(world)
-
-        return world to map
-    }
-
-    override suspend fun getMapIds(gameId: Identifier): List<Identifier> {
-        return mapManager.collection()
-            .mapIdsWithPrefix(gameId)
-            .sorted()
-            .toList()
-    }
-
-    override suspend fun getMaps(gameId: Identifier): List<GameMap> {
-        return mapManager.collection()
-            .mapsWithPrefix(gameId)
-            .sorted(Comparator.comparing { map: GameMap ->
-                map.levelId
-            })
-            .toList()
-    }
-
-    override suspend fun getMap(mapId: Identifier): GameMap? {
-        return mapManager.collection().getMap(mapId).orElse(null)
-    }
-
-    override suspend fun reloadMaps(gameId: Identifier) = withContext(Dispatchers.IO) {
-        try {
-            mapManager.loadAll(MapDescriptor(gameId))
-        } catch (e: IOException) {
-            throw RuntimeException("Failed to reload maps for game id $gameId", e)
-        }
+        throw MapException("No available map found for $gameId")
     }
 
     override fun forceMap(mapId: Identifier?) {
         mapRandomizer.forceMap(mapId)
+    }
+
+    override suspend fun openFile(map: GameMap, file: String): InputStream =
+        when (val res = assetService.get(map.asset, file)) {
+            is AssetFetchResult.Success -> res.data
+            else -> throw IOException("Failed to fetch file $file of ${map.asset}: $res")
+        }
+
+    private suspend fun openLevel(map: GameMap, options: LevelOptions): ServerLevel = levelFacade.changeLevel(
+        map.levelId,
+        options,
+        { level -> findSpawn(level, map) },
+        { key -> loadLevel(map, key) }
+    )
+
+    private suspend fun findSpawn(level: ServerLevel, map: GameMap): PositionRotation {
+        val data = GameMapApi.get(server).dataManager.awaitWorldData(level.dimension()).await()
+
+        data.get("spawn", PositionData)?.let { return it }
+
+        val pos = map.spawnPosition
+
+        return PositionRotation(pos.x(), pos.y(), pos.z(), map.spawnYaw, 0f)
+    }
+
+    private suspend fun loadLevel(map: GameMap, key: ResourceKey<Level>): RuntimeLevelHandle {
+        val session = (server as MinecraftServerAccessor).storageSource
+        val directory = session.getDimensionPath(key)
+
+        val res = mapService.pullMap(map, directory)
+
+        if (res !is PullMapResult.Success) {
+            throw MapException("Failed to pull map ${map.id} to $directory: $res")
+        }
+
+        return withContext(server.asCoroutineDispatcher()) {
+            KibuLevels.getInstance()
+                .getWorldManager(server)
+                .openPersistentLevel(key.identifier())
+                .orElseThrow { IllegalStateException("Failed to load level $key") }
+        }
     }
 }

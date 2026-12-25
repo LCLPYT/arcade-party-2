@@ -60,7 +60,7 @@ abstract class EliminationGameInstance(
         data.add(player)
 
         if (remainingDisplay != null) {
-            val (key, args) = remainingTitle()
+            val [key, args] = remainingTitle()
             remainingDisplay!!.setTranslationKey(key)
             remainingDisplay!!.setArguments(args)
         }
@@ -72,7 +72,7 @@ abstract class EliminationGameInstance(
         val gameInfo = gameHandle.gameInfo
         val id = gameInfo.identifier("remaining")
 
-        val (key, args) = remainingTitle()
+        val [key, args] = remainingTitle()
 
         val bossBar = gameHandle.translations.translateBossBar(id, key, *args)
             .with(gameHandle.bossBarProvider)
@@ -162,7 +162,7 @@ abstract class EliminationGameInstance(
             gameHandle.playerUtil.resetPlayer(player)
 
             if (teleportEliminated) {
-                gameHandle.worldFacade.teleport(player)
+                gameHandle.levelFacade.teleport(player)
             }
         }
     }
@@ -182,7 +182,7 @@ abstract class EliminationGameInstance(
         gameHandle.playerUtil.resetPlayer(player)
 
         if (teleportEliminated) {
-            gameHandle.worldFacade.teleport(player)
+            gameHandle.levelFacade.teleport(player)
         }
     }
 

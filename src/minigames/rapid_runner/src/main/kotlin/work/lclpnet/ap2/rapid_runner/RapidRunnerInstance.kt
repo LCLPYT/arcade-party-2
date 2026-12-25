@@ -45,7 +45,7 @@ class RapidRunnerInstance(
         configureDefaults()
 
         for (player in allPlayers()) {
-            gameHandle.worldFacade.teleport(player)
+            gameHandle.levelFacade.teleport(player)
 
             if (isParticipating(player)) {
                 giveCompass(player)

@@ -5,24 +5,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.future.future
 import kotlinx.coroutines.withContext
-import net.minecraft.resources.Identifier
-import org.apache.commons.io.FileUtils
 import org.slf4j.Logger
 import work.lclpnet.ap2.api.config.Ap2Config
 import work.lclpnet.config.json.JsonConfigFactory
-import work.lclpnet.gaco.asset.CommonAssets
+import work.lclpnet.gaco.asset.AssetListingResult
 import work.lclpnet.game.api.data.DataPackSink
 import work.lclpnet.game.api.data.GameDataPacks
-import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapDescriptor
-import work.lclpnet.game.map.MapManager
+import work.lclpnet.game.map.FetchMapResult
+import work.lclpnet.game.map.GameMapRef
+import work.lclpnet.game.map.ListMapsResult
+import work.lclpnet.game.map.MapService
+import work.lclpnet.game.map.PullMapResult
 import java.io.IOException
 import java.lang.AutoCloseable
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
-import java.util.stream.Stream
 
 class ApDataPacks(
     private val cacheDirectory: Path,
@@ -68,57 +67,52 @@ class ApDataPacks(
         resources: MutableList<AutoCloseable>
     ) {
         val bootstrap = ApBootstrap(configFactory, logger) { task -> cleanup.add(task) }
-        val dataPacksPath = requireNotNull(Identifier.fromNamespaceAndPath("datapacks", ""))
 
-        val configManager = bootstrap.loadConfig()
-        val config = configManager.config
-        val cache = bootstrap.createAssetCache(CommonAssets.MAPS)
-        val repo = bootstrap.createMapAssetRepo(config, cache)
-        val mapManager = bootstrap.createMapManager(repo)
+        val assetService = bootstrap.createMapAssetService().also { resources.add(it) }
+        val mapService = MapService(assetService, logger).also { resources.add(it) }
 
-        cache?.let { resources.add(it) }
+        val maps = when (val res = mapService.listMaps("datapacks")) {
+            is ListMapsResult.Success -> res.list
 
-        bootstrap.loadMaps(mapManager, MapDescriptor(dataPacksPath))
+            is ListMapsResult.AssetFetchProblem -> {
+                if (res.reason is AssetListingResult.AssetNotFound) return
 
-        val maps = mapManager.collection().mapsWithPrefix(dataPacksPath)
+                throw IOException("Failed to list data pack maps: ${res.reason}")
+            }
+        }
 
-        withContext(Dispatchers.IO) {
-            fetchDataPacks(mapManager, maps, dataPackSink)
+        for (ref in maps) {
+            fetchDataPacks(mapService, ref, dataPackSink)
         }
     }
 
-    private fun fetchDataPacks(mapManager: MapManager, maps: Stream<GameMap>, sink: DataPackSink) {
-        val it = maps.iterator()
+    private suspend fun fetchDataPacks(mapService: MapService, ref: GameMapRef, sink: DataPackSink) {
+        val map = when (val res = mapService.fetchMap(ref)) {
+            is FetchMapResult.Success -> res.map
 
-        val dir = cacheDirectory.resolve("data_pack_maps")
-
-        if (!Files.exists(dir)) {
-            try {
-                Files.createDirectories(dir)
-            } catch (e: IOException) {
-                logger.error("Failed to create directory: {}", dir, e)
+            else -> {
+                logger.error("Failed to fetch data packs of map {}: {}", ref.id, res)
                 return
             }
         }
 
-        while (it.hasNext()) {
-            val map = it.next()
+        val directory = cacheDirectory.resolve("data_pack_maps").resolve(map.id)
 
-            val directory = dir.resolve(map.id)
+        when (val res = mapService.pullMap(map, directory)) {
+            is PullMapResult.Success -> {}
 
-            try {
-                if (Files.exists(directory)) {
-                    FileUtils.forceDelete(directory.toFile())
-                }
-
-                Files.createDirectories(dir.parent)
-
-                mapManager.pull(map, directory)
-
-                offerPacksFrom(directory, sink)
-            } catch (e: IOException) {
-                logger.error("Failed fetch data packs of map {}: failed to pull", map.id, e)
+            else -> {
+                logger.error("Failed to pull data packs of map {}: {}", map.id, res)
+                return
             }
+        }
+
+        try {
+            withContext(Dispatchers.IO) {
+                offerPacksFrom(directory, sink)
+            }
+        } catch (e: IOException) {
+            logger.error("Failed to read data packs of map {}", map.id, e)
         }
     }
 

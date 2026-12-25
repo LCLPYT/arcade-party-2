@@ -7,77 +7,57 @@ import org.slf4j.Logger
 import work.lclpnet.ap2.ApConstants
 import work.lclpnet.gaco.ds.queue.JsonFileQueuePersistence
 import work.lclpnet.gaco.ds.queue.SeamlessQueue
-import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapManager
+import work.lclpnet.game.map.GameMapRef
 import java.util.*
-import java.util.stream.Collectors
-import kotlin.math.floor
-import kotlin.math.max
 
 class SeamlessMapRandomizer(
-    private val mapManager: MapManager,
     private val random: Random,
     private val logger: Logger,
 ) : MapRandomizer {
+
+    @Volatile
     private var forcedMap: Identifier? = null
 
-    override suspend fun nextMap(gameId: Identifier): GameMap {
-        val mapIds = mapManager.collection()
-            .mapIdsWithPrefix(gameId)
-            .collect(Collectors.toSet())
+    override suspend fun pickMap(gameId: Identifier, maps: List<GameMapRef>): GameMapRef {
+        require(maps.isNotEmpty()) { "Maps must not be empty" }
 
-        if (mapIds.isEmpty()) {
-            throw NoSuchElementException("No maps found for game: $gameId")
+        val mapsById = maps.associateBy { it.levelId }
+
+        forcedMap?.let { forced ->
+            mapsById[forced]?.let { return it }
+
+            logger.warn("Forced map {} is not available for {}, picking a random map", forced, gameId)
         }
 
-        val forcedMapId = forcedMap
+        val mapId = withContext(Dispatchers.IO) { nextMapId(gameId, mapsById.keys) }
 
-        if (forcedMapId != null && forcedMapId in mapIds) {
-            // TODO fallback to random map if unavailable
-            return getMapById(forcedMapId)
-        }
-
-        return getRandomMap(gameId, mapIds)
+        return mapsById.getValue(mapId)
     }
 
-    private suspend fun getRandomMap(gameId: Identifier, mapIds: Set<Identifier>): GameMap {
-        require(mapIds.isNotEmpty()) { "Map IDs must not be empty" }
+    private fun nextMapId(gameId: Identifier, mapIds: Set<Identifier>): Identifier {
+        val queuePersistence = JsonFileQueuePersistence.create(
+            ApConstants.RUNTIME_CONFIG_ID,
+            gameId.withSuffix("/map_queue"),
+            Identifier.CODEC,
+            logger
+        )
 
-        val margin = max(0, floor((mapIds.size * MARGIN_PERCENT).toDouble()).toInt())
+        // forget maps that no longer exist, otherwise they would count towards the current cycle
+        val transfer = queuePersistence.restore().map { id: Identifier -> id.takeIf { it in mapIds } }
 
-        return withContext(Dispatchers.IO) {
-            val queueId = gameId.withSuffix("/map_queue")
+        val margin = (mapIds.size * MARGIN_PERCENT).toInt()
+        val queue = SeamlessQueue(mapIds, random, margin, transfer)
 
-            val queuePersistence = JsonFileQueuePersistence.create(
-                ApConstants.RUNTIME_CONFIG_ID,
-                queueId,
-                Identifier.CODEC,
-                logger
-            )
+        val next = queue.next()
 
-            val transfer = queuePersistence.restore()
+        queue.pushElement(next)
+        queuePersistence.store(queue.transfer())
 
-            val queue = SeamlessQueue(mapIds, random, margin, transfer)
-
-            val next = queue.next()
-
-            val map = getMapById(next)
-            queue.pushElement(next)
-            queuePersistence.store(queue.transfer())
-
-            map
-        }
+        return next
     }
 
     override fun forceMap(mapId: Identifier?) {
         this.forcedMap = mapId
-    }
-
-    private fun getMapById(mapId: Identifier): GameMap {
-        return mapManager.collection()
-            .getMap(mapId)
-            .orElse(null)
-            ?: throw NoSuchElementException("Map '$mapId' not found")
     }
 
     companion object {

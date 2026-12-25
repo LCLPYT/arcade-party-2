@@ -9,7 +9,6 @@ import work.lclpnet.ap2.game.MiniGameFactory
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.MiniGameInstance
 import work.lclpnet.ap2.game.data.type.PlayerRef
-import work.lclpnet.ap2.game.util.assetPath
 import work.lclpnet.ap2.game.util.openRandomMap
 import work.lclpnet.ap2.game.util.schematic
 import java.util.*
@@ -17,7 +16,7 @@ import java.util.*
 class PvpTournamentFactory : MiniGameFactory {
 
     override suspend fun createInstance(handle: MiniGameHandle): MiniGameInstance {
-        val (level, map) = handle.openRandomMap()
+        val [level, map] = handle.openRandomMap()
 
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val visualizer = CanvasVisualizer(handle, scope)
@@ -25,7 +24,7 @@ class PvpTournamentFactory : MiniGameFactory {
 
         val playerRefs = buildPlayerRefs(handle)
         val setup = TournamentSetup(handle.logger, map, playerRefs) { path ->
-            handle.schematic(map.assetPath(path))
+            handle.schematic(map, path)
         }
 
         val result = setup.setup(TournamentVariant.SINGLE_ELIMINATION)

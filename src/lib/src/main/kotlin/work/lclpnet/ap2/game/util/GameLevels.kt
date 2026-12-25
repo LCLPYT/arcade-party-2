@@ -1,6 +1,8 @@
 package work.lclpnet.ap2.game.util
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.withContext
 import net.minecraft.core.BlockPos
 import net.minecraft.core.GlobalPos
 import net.minecraft.core.registries.Registries
@@ -35,7 +37,6 @@ import xyz.nucleoid.fantasy.RuntimeLevelConfig
 import xyz.nucleoid.fantasy.RuntimeLevelData
 import xyz.nucleoid.fantasy.RuntimeLevelHandle
 import java.util.concurrent.CompletableFuture
-import java.util.function.Supplier
 import kotlin.random.Random
 
 object GameLevels {
@@ -81,20 +82,20 @@ fun ServerLevel.setDifficulty(difficulty: Difficulty) {
 suspend fun MiniGameHandle.generateRandomLevel(
     factory: (ResourceKey<Level>) -> CompletableFuture<RuntimeLevelHandle> = ::createOverworldLevel
 ): ServerLevel {
-    val level = worldFacade.changeLevel(
+    val level = levelFacade.changeLevel(
         gameInfo.identifier("overworld"),
         GameLevels.TemporaryNoTeleport,
         { level ->
-            server.submit(Supplier {
+            withContext(server.asCoroutineDispatcher()) {
                 val spawn = findInitialSpawn(level)
 
                 level.respawnData = LevelData.RespawnData(GlobalPos(level.dimension(), spawn), 0f, 0f)
 
                 PositionRotation(spawn.x + 0.5, spawn.y + 0.5, spawn.z + 0.5, 0f, 0f)
-            })
+            }
         },
-       factory
-    ).await()
+        { key -> factory(key).await() }
+    )
 
     setupGameLevel(level)
 

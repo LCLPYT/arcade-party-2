@@ -68,7 +68,7 @@ private fun MiniGameInstance.registerDefaultHooks(
         if (!source.isOf(DamageTypes.FELL_OUT_OF_WORLD) || entity !is ServerPlayer) return@registerWith true
 
         if (entity.isSpectator) {
-            gameHandle.worldFacade.teleport(entity)
+            gameHandle.levelFacade.teleport(entity)
             false
         } else {
             true

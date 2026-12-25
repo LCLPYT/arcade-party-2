@@ -95,7 +95,7 @@ class BlockDissolveInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
         whenBelowCriticalHeight { player ->
             // during the preparation phase, players that fall off are teleported back instead of eliminated
             if (!started) {
-                gameHandle.worldFacade.teleport(player)
+                gameHandle.levelFacade.teleport(player)
                 return@whenBelowCriticalHeight
             }
 

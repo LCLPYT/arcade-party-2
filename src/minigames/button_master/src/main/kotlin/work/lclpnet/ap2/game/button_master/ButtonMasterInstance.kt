@@ -328,7 +328,7 @@ class ButtonMasterInstance(
 
         for (player in players()) {
             movementBlocker.enableMovement(player)
-            gameHandle.worldFacade.teleport(player)
+            gameHandle.levelFacade.teleport(player)
 
             player.resetAttribute(Attributes.GRAVITY)
         }
