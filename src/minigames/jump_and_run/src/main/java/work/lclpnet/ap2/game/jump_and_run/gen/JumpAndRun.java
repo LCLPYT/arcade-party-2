@@ -74,7 +74,7 @@ public class JumpAndRun {
                 .resolve("modules")
                 .resolve(module.path() + ".tar.zstd");
 
-        Identifier id = GameMapExtensions.getIdentifier(map).withSuffix("/modules/" + module.path());
+        Identifier id = GameMapExtensions.getLevelId(map).withSuffix("/modules/" + module.path());
 
         return subWorldManager.loadWorldWithData(path, id).thenCompose(res -> {
             setCurrent(res);

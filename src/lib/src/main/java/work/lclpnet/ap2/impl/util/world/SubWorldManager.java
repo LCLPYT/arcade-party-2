@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.impl.util.world;
 
+import kotlinx.coroutines.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -12,6 +13,8 @@ import work.lclpnet.gaco.asset.AssetPath;
 import work.lclpnet.gaco.asset.AssetRepository;
 import work.lclpnet.gaco.asset.AssetRequestOptions;
 import work.lclpnet.gaco.asset.AssetUriResource;
+import work.lclpnet.game.impl.LevelContainer;
+import work.lclpnet.game.impl.LevelUnloader;
 import work.lclpnet.game.impl.WorldContainer;
 import work.lclpnet.game.impl.WorldUnloader;
 import work.lclpnet.game.io.copy.WorldCopier;
@@ -32,16 +35,16 @@ public class SubWorldManager {
 
     private final AssetRepository repo;
     private final MinecraftServer server;
-    private final WorldContainer container;
-    private final WorldUnloader unloader;
+    private final LevelContainer container;
+    private final LevelUnloader unloader;
     private final Logger logger;
 
-    public SubWorldManager(AssetRepository repo, MinecraftServer server, WorldContainer container, Logger logger) {
+    public SubWorldManager(AssetRepository repo, MinecraftServer server, LevelContainer container, Logger logger) {
         this.repo = repo;
         this.server = server;
         this.container = container;
         this.logger = logger;
-        this.unloader = new WorldUnloader(server, container);
+        this.unloader = new LevelUnloader(server, container);
     }
 
     public void init(HookRegistrar hooks) {

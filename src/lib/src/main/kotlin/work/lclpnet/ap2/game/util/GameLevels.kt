@@ -26,7 +26,7 @@ import net.minecraft.world.level.storage.LevelData
 import work.lclpnet.ap2.ext.mc.setBlock
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.gaco.ds.BlockBox
-import work.lclpnet.game.api.WorldOptions
+import work.lclpnet.game.api.LevelOptions
 import work.lclpnet.game.util.ResetWorldModifier
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.world.mixin.fantasy.RuntimeLevelDataAccessor
@@ -39,7 +39,7 @@ import java.util.function.Supplier
 import kotlin.random.Random
 
 object GameLevels {
-    val TemporaryNoTeleport = object : WorldOptions {
+    val TemporaryNoTeleport = object : LevelOptions {
         override fun shouldBeDeleted() = true
         override fun isCleanMapRequired() = true
         override fun shouldTeleportPlayers() = false

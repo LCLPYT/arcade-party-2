@@ -1,8 +1,7 @@
 package work.lclpnet.ap2.impl.map
 
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.*
 import kotlinx.coroutines.future.await
-import kotlinx.coroutines.withContext
 import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.MinecraftServer
@@ -11,88 +10,105 @@ import net.minecraft.world.level.Level
 import org.apache.commons.io.FileUtils
 import org.slf4j.Logger
 import work.lclpnet.ap2.game.util.setupGameLevel
-import work.lclpnet.gaco.asset.AssetRepository
-import work.lclpnet.game.api.WorldFacade
-import work.lclpnet.game.api.WorldOptions
-import work.lclpnet.game.map.GameMap
+import work.lclpnet.game.api.LevelFacade
+import work.lclpnet.game.api.LevelOptions
+import work.lclpnet.game.map.*
 import work.lclpnet.game.map.MapDescriptor
-import work.lclpnet.game.map.MapManager
-import work.lclpnet.game.map.spawnPosition
-import work.lclpnet.game.map.spawnYaw
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.world.KibuLevels
 import work.lclpnet.kibu.world.mixin.MinecraftServerAccessor
+import work.lclpnet.map_api.GameMapApi
+import work.lclpnet.map_api.data.type.PositionData
 import xyz.nucleoid.fantasy.RuntimeLevelHandle
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CompletionException
 
 class MapFacadeImpl(
-    private val worldFacade: WorldFacade,
+    private val levelFacade: LevelFacade,
     private val mapRandomizer: MapRandomizer,
-    private val mapManager: MapManager,
-    override val assetRepository: AssetRepository,
+    private val mapService: MapService,
     private val server: MinecraftServer,
     private val logger: Logger,
 ) : MapFacade {
 
-    override suspend fun changeMap(identifier: Identifier, options: WorldOptions): ServerLevel {
-        val map = mapManager.collection().getMap(identifier).orElse(null)
-            ?: throw IllegalStateException("Unknown map $identifier")
+    override suspend fun changeMap(assetId: String, options: LevelOptions): ServerLevel? {
+        val map = when (val res = mapService.fetchMap(assetId)) {
+            is FetchMapResult.Success -> res.map
 
-        return worldFacade.changeLevel(
-            identifier,
-            options,
-            { _ ->
-                val pos = map.spawnPosition
-                val yaw = map.spawnYaw
-                val spawn = PositionRotation(pos.x(), pos.y(), pos.z(), yaw, 0f)
-                CompletableFuture.completedFuture(spawn)
-            },
-            { key ->
-                changeToYetUnloadedMap(map, key)
+            else -> {
+                logger.error("Failed to fetch map {}: {}", assetId, res)
+                return null
             }
-        ).await()
-    }
+        }
 
-    private fun changeToYetUnloadedMap(
-        map: GameMap,
-        key: ResourceKey<Level>
-    ): CompletableFuture<RuntimeLevelHandle> {
-        val session = (server as MinecraftServerAccessor).storageSource
-        val directory = session.getDimensionPath(key)
-
-        return CompletableFuture.runAsync { prepareMapFiles(map, directory) }
-            .thenComposeAsync { _ -> loadMap(key) }
-    }
-
-    private fun prepareMapFiles(map: GameMap, directory: Path) {
         try {
-            if (Files.exists(directory)) {
-                FileUtils.forceDelete(directory.toFile())
+            return levelFacade.changeLevel(
+                map.levelId,
+                options,
+                { level ->
+                    val data = GameMapApi.get(server).dataManager.awaitWorldData(level.dimension()).await()
+
+                    val spawn = data.get("spawn", PositionData) ?: run {
+                        val pos = map.spawnPosition
+
+                        PositionRotation(pos.x(), pos.y(), pos.z(), map.spawnYaw, 0f)
+                    }
+
+                    spawn
+                },
+                { key ->
+                    changeToYetUnloadedMap(map, key) ?: error("Failed to create runtime level $key for map ${map.id}")
+                }
+            )
+        } catch (err: Throwable) {
+            if (err is CancellationException) {
+                currentCoroutineContext().ensureActive()
             }
 
-            mapManager.pull(map, directory)
-        } catch (e: IOException) {
-            throw CompletionException(e)
+            logger.error("Failed to change level for map {}", map.id, err)
+
+            return null
         }
     }
 
-    private fun loadMap(key: ResourceKey<Level>): CompletableFuture<RuntimeLevelHandle> = server.submit<RuntimeLevelHandle> {
+    private suspend fun changeToYetUnloadedMap(
+        map: GameMap,
+        key: ResourceKey<Level>
+    ): RuntimeLevelHandle? {
+        val session = (server as MinecraftServerAccessor).storageSource
+        val directory = session.getDimensionPath(key)
+
+        prepareMapFiles(map, directory)
+
+        return loadMap(key)
+    }
+
+    private suspend fun prepareMapFiles(map: GameMap, directory: Path) {
+        if (Files.exists(directory)) {
+            FileUtils.forceDelete(directory.toFile())
+        }
+
+        when (val res = mapService.pullMap(map, directory)) {
+            is PullMapResult.Success -> {}
+
+            else -> logger.error("Failed to pull map {} to {}: {}", map.id, directory, res)
+        }
+    }
+
+    private suspend fun loadMap(key: ResourceKey<Level>): RuntimeLevelHandle = withContext(server.asCoroutineDispatcher()) {
         KibuLevels.getInstance()
             .getWorldManager(server)
             .openPersistentLevel(key.identifier())
-            .orElseThrow { IllegalStateException("Failed to load map") }
+            .orElseThrow { IllegalStateException("Failed to load map $key") }
     }
 
     override suspend fun openRandomMap(
         gameId: Identifier,
-        mapOptions: WorldOptions,
-    ): Pair<ServerLevel, GameMap> {
+        mapOptions: LevelOptions,
+    ): Pair<ServerLevel, GameMap>? {
         val map = mapRandomizer.nextMap(gameId)
-        val world = changeMap(map.identifier, mapOptions)
+        val world = changeMap(map.asset.path, mapOptions) ?: return null
 
         setupGameLevel(world)
 
@@ -110,7 +126,7 @@ class MapFacadeImpl(
         return mapManager.collection()
             .mapsWithPrefix(gameId)
             .sorted(Comparator.comparing { map: GameMap ->
-                map.identifier
+                map.levelId
             })
             .toList()
     }

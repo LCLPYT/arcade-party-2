@@ -8,7 +8,7 @@ import work.lclpnet.ap2.impl.base.MiniGameManager
 import work.lclpnet.ap2.impl.data.DataManager
 import work.lclpnet.ap2.impl.map.MapFacade
 import work.lclpnet.ap2.util.FontService
-import work.lclpnet.game.api.WorldFacade
+import work.lclpnet.game.api.LevelFacade
 import work.lclpnet.kibu.cmd.impl.CommandStack
 import work.lclpnet.kibu.hook.HookStack
 import work.lclpnet.kibu.scheduler.util.SchedulerStack
@@ -28,7 +28,7 @@ data class ApMiniGameArgs(
     val hookStack: HookStack,
     val commandStack: CommandStack,
     val schedulerStack: SchedulerStack,
-    val worldFacade: WorldFacade,
+    val levelFacade: LevelFacade,
     val mapFacade: MapFacade,
     val playerUtil: PlayerUtil,
     val miniGames: MiniGameManager,

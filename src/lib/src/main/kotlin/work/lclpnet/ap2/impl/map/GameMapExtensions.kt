@@ -9,6 +9,5 @@ import work.lclpnet.game.map.GameMapProps
  * The [Identifier] of the map, derived from its asset path.
  * The first path segment is the namespace, e.g. `ap2/spleef/arena` becomes `ap2:spleef/arena`.
  */
-@Deprecated("Maybe unnecessary in the future, further checks required")
-val GameMapProps.identifier: Identifier
+val GameMapProps.levelId: Identifier
     get() = Identifier.fromNamespaceAndPath(id.substringBefore('/'), id.substringAfter('/', ""))

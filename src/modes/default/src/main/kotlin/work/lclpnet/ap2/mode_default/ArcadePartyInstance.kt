@@ -80,6 +80,9 @@ class ArcadePartyInstance(
 
                 setupMode(result)
             } catch (t: Throwable) {
+                if (t is CancellationException) {
+                    ensureActive()
+                }
                 logger.error("Failed to load ArcadeParty2", t)
             }
         }

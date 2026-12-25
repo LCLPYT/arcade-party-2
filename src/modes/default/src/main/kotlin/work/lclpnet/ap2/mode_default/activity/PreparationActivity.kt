@@ -47,9 +47,8 @@ import work.lclpnet.ap2.impl.data.DataManager
 import work.lclpnet.ap2.impl.map.MapFacade
 import work.lclpnet.ap2.impl.map.MapUtil
 import work.lclpnet.ap2.impl.map.getList
-import work.lclpnet.ap2.impl.map.getMap
 import work.lclpnet.ap2.impl.map.getNumber
-import work.lclpnet.ap2.impl.map.identifier
+import work.lclpnet.ap2.impl.map.levelId
 import work.lclpnet.ap2.impl.map.optDouble
 import work.lclpnet.ap2.impl.map.optMap
 import work.lclpnet.ap2.impl.music.MusicHelper
@@ -69,7 +68,7 @@ import work.lclpnet.gaco.scene.MixedMountContext
 import work.lclpnet.gaco.scene.Object3d
 import work.lclpnet.gaco.scene.Scene
 import work.lclpnet.gaco.scene.`object`.TranslatedTextDisplayObject
-import work.lclpnet.game.api.WorldOptions
+import work.lclpnet.game.api.LevelOptions
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.game.util.BossBarTimer
 import work.lclpnet.game.util.ProtectorComponent
@@ -145,13 +144,22 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
                 val assets = async { loadAssets() }
 
                 assets.await()
-                (val world, val map) = setup.await()
+                val mapResult = setup.await()
 
-                onReady(world, map)
+                when (mapResult) {
+                    is SetupMapResult.Success -> {}
+                    is SetupMapResult.Error -> {
+                        logger.error("Failed to setup preparation activity map")
+                        return@launch
+                    }
+                }
+
+                onReady(mapResult.world, mapResult.map)
             } catch (t: Throwable) {
                 if (t is CancellationException) {
                     ensureActive()
                 }
+
                 args.miniGameArgs.logger.error("Failed to setup preparation activity", t)
             }
         }
@@ -234,7 +242,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
 
         SpectatorCommand(args.playerManager, args.miniGameArgs.translations, immediate = true) { player ->
             args.miniGameArgs.playerUtil.resetPlayer(player)
-            args.miniGameArgs.worldFacade.teleport(player)
+            args.miniGameArgs.levelFacade.teleport(player)
         }.register(commandRegistrar)
 
         args.forceGameCommand.gameEnforcer = { miniGame -> forceGame(miniGame) }
@@ -795,7 +803,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             { player, map -> IconMaker.createIcon(map, player, translations, dataManager) },
             { player, map -> map.getName(translations.getLanguage(player)) },
             { gameMap, player ->
-                val mapId = gameMap.identifier
+                val mapId = gameMap.levelId
                 args.miniGameArgs.mapFacade.forceMap(mapId)
                 player.sendSystemMessage(Component.literal("Next map will be \"$mapId\""))
             }
@@ -850,22 +858,27 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             mapChooser?.open(player, maps)
         }
     }
+}
 
-    data class SetupResult(val world: ServerLevel, val map: GameMap)
+suspend fun setupMap(miniGameArgs: ApMiniGameArgs): SetupMapResult {
+    val prefix = ApConstants.identifier("preparation")
 
-    companion object {
-
-        suspend fun setupMap(miniGameArgs: ApMiniGameArgs): SetupResult {
-            val prefix = ApConstants.identifier("preparation")
-
-            val mapId = checkNotNull(miniGameArgs.mapFacade.findMapIdByPrefix(prefix)) {
-                "No map found for prefix $prefix"
-            }
-
-            val world = miniGameArgs.mapFacade.changeMap(mapId, WorldOptions.REUSABLE)
-            val map = checkNotNull(miniGameArgs.mapFacade.getMap(mapId)) { "Map $mapId not found" }
-
-            return SetupResult(world, map)
-        }
+    val mapId = checkNotNull(miniGameArgs.mapFacade.findMapIdByPrefix(prefix)) {
+        "No map found for prefix $prefix"
     }
+
+    val world = miniGameArgs.mapFacade.changeMap("ap2/preparation", LevelOptions.REUSABLE)
+        ?: return SetupMapResult.Error
+
+    val map = miniGameArgs.mapFacade.getMap(mapId)
+
+    checkNotNull(map) { "Map $mapId not found" }
+
+    return SetupMapResult.Success(world, map)
+}
+
+sealed interface SetupMapResult {
+    data class Success(val world: ServerLevel, val map: GameMap) : SetupMapResult
+
+    data object Error : SetupMapResult
 }
