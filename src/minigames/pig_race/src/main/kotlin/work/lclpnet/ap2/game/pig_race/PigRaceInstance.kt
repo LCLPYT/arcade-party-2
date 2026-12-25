@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.world.scores.Team
+import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.api.music.WeightedSong
 import work.lclpnet.ap2.api.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.hooks
@@ -75,7 +76,7 @@ import work.lclpnet.kibu.translate.text.FormatWrapper.styled
 import java.util.*
 import kotlin.math.max
 
-const val NEXT_ROUND_SONG_ID = "ap_begin"
+val NEXT_ROUND_SONG_ID: Identifier = ApConstants.identifier("game/ap_begin")
 const val STICK_SLOT = 4
 private const val CATCHUP_MIN_DISTANCE = 10.0
 private const val CATCHUP_MAX_DISTANCE = 75.0

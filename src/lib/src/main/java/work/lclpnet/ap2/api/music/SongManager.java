@@ -8,17 +8,17 @@ import java.util.concurrent.CompletableFuture;
 
 public interface SongManager {
 
+    /**
+     * Get all songs of a tag. Whether the songs are actually available is only known after loading them.
+     * @param tag The id of the song list, e.g. <code>ap2:dance_floor</code>.
+     * @return The songs, or an empty set if they could not be fetched.
+     */
     CompletableFuture<Set<WeightedSong>> getSongs(Identifier tag);
 
-    CompletableFuture<Optional<WeightedSong>> getSong(Identifier tag, String songName);
-
-    void cache(WeightedSong song, Identifier tag, String songName);
-
-    default CompletableFuture<Optional<WeightedSong>> getSongAndCache(Identifier tag, String songName) {
-        return getSong(tag, songName).thenApply(optSong -> {
-            optSong.ifPresent(song -> cache(song, tag, songName));
-
-            return optSong;
-        });
-    }
+    /**
+     * Get a song by its id.
+     * @param songId The song id, e.g. <code>ap2:game/ap2_game</code>.
+     * @return The song, or empty if it is not available.
+     */
+    CompletableFuture<Optional<WeightedSong>> getSong(Identifier songId);
 }

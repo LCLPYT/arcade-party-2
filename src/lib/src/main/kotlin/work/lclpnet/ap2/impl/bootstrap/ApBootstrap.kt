@@ -22,8 +22,9 @@ import work.lclpnet.ap2.util.FontService
 import work.lclpnet.ap2.util.mojang.SkinFetcher.Companion.createHttpClient
 import work.lclpnet.ap2.util.mojang.SkinFetcher.Companion.sharedAssetCacheBlocking
 import work.lclpnet.config.json.JsonConfigFactory
-import work.lclpnet.gaco.asset.*
-import work.lclpnet.gaco.asset.cache.AssetCache
+import work.lclpnet.gaco.asset.AssetService
+import work.lclpnet.gaco.asset.AssetServiceFactory
+import work.lclpnet.gaco.asset.CommonAssets
 import work.lclpnet.gaco.asset.config.AssetRepoConfigParser
 import work.lclpnet.gaco.asset.config.ConfigLoadResult
 import work.lclpnet.game.api.GameEnvironment
@@ -33,17 +34,12 @@ import work.lclpnet.game.util.commonProvides
 import java.io.IOException
 import java.io.InputStream
 import java.lang.Runnable
-import java.net.MalformedURLException
-import java.net.URI
-import java.net.URL
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
-
-private const val CACHE_TTL_SECONDS = 3600
 
 class ApBootstrap(
     private val configFactory: JsonConfigFactory<Ap2Config>,
@@ -63,18 +59,18 @@ class ApBootstrap(
     }
 
     /**
-     * Creates the asset service for maps, configured in `config/ap2/maps.yml`.
+     * Creates the asset service for an asset type, configured in `config/ap2/<type>.yml`.
      * If the config file does not exist, the bundled default config is copied first.
      */
-    suspend fun createMapAssetService(): AssetService = withContext(Dispatchers.IO) {
+    suspend fun createAssetService(type: String): AssetService = withContext(Dispatchers.IO) {
         val configPath = Path.of("config")
             .resolve(ApConstants.ID)
-            .resolve("maps.yml")
+            .resolve("$type.yml")
 
         if (!configPath.exists()) {
             configPath.createParentDirectories()
 
-            openResource("/ap2/maps.yml").use { Files.copy(it, configPath) }
+            openResource("/ap2/$type.yml").use { Files.copy(it, configPath) }
         }
 
         val config = when (val res = AssetRepoConfigParser(logger).load(configPath.readText())) {
@@ -82,52 +78,8 @@ class ApBootstrap(
             is ConfigLoadResult.Failure -> throw IOException("Failed to parse $configPath: ${res.error}")
         }
 
-        AssetServiceFactory(logger, AssetServiceFactory.getSharedCacheDir(CommonAssets.MAPS))
+        AssetServiceFactory(logger, AssetServiceFactory.getSharedCacheDir(type))
             .create(config, commonProvides())
-    }
-
-    private fun createMultiAssetRepo(uris: List<URI>, cache: AssetCache?, type: String): MultiAssetRepository {
-        val repositories = uris
-            .map { uri -> createAssetRepo(uri, cache) }
-            .toTypedArray()
-
-        check(repositories.isNotEmpty()) {
-            "Asset source '$type' is empty"
-        }
-
-        return MultiAssetRepository(repositories, logger)
-    }
-
-    private fun createAssetRepo(uri: URI, cache: AssetCache?): AssetRepository {
-        val repo = UriAssetRepository(uri, logger)
-
-        // if uri is remote, use cache repository
-        if (cache == null || uri.host == null) {
-            return repo
-        }
-
-        val url: URL
-
-        try {
-            url = uri.toURL()
-        } catch (_: MalformedURLException) {
-            return repo
-        }
-
-        if ("file".equals(url.protocol, ignoreCase = true)) {
-            return repo
-        }
-
-        return CacheAssetRepository(cache, repo, CACHE_TTL_SECONDS, logger)
-    }
-
-    fun createAssetCache(type: String): AssetCache? {
-        try {
-            return AssetCache.createUserCache(type, logger)
-        } catch (e: IOException) {
-            logger.error("Failed to create $type cache", e)
-            return null
-        }
     }
 
     suspend fun dispatch(
@@ -138,9 +90,8 @@ class ApBootstrap(
     ): Result {
         val server = environment.server
 
-        val songsCache = withCleanup("songs cache") { createAssetCache(ASSET_TYPE_SONGS) }
         val levelFacade = withCleanup("level facade") { environment.worldFacade }
-        val mapAssetService = withCleanup("map asset service") { createMapAssetService() }
+        val mapAssetService = withCleanup("map asset service") { createAssetService(CommonAssets.MAPS) }
         val mapService = withCleanup("map service") { MapService(mapAssetService, logger) }
 
         val mapFacade = MapFacadeImpl(
@@ -152,8 +103,8 @@ class ApBootstrap(
             logger
         )
 
-        val songRepo: AssetRepository = createMultiAssetRepo(config.songsSource, songsCache, ASSET_TYPE_SONGS)
-        val songManager = AssetSongManager(songRepo, logger)
+        val songAssetService = withCleanup("song asset service") { createAssetService(ASSET_TYPE_SONGS) }
+        val songManager = withCleanup("song manager") { AssetSongManager(songAssetService, logger) }
         val dataManager = MutableDataManager()
 
         return coroutineScope {

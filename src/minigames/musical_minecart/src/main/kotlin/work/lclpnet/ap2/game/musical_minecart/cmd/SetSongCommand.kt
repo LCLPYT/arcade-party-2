@@ -50,7 +50,7 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
         val id = IdentifierArgument.getId(ctx, "song")
 
         songs.streamSongsById(id)
-            .mapToInt { song -> song!!.getInfo().meta.startTick.orElse(0) ?: 0 }
+            .mapToInt { song -> song.startTick }
             .forEach(builder::suggest)
 
         return builder.buildFuture()

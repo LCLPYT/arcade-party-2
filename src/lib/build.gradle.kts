@@ -22,6 +22,8 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.translations4j)
+    implementation(libs.kotaml)  // shipped by gaco
 
     testImplementation(libs.mockito.core)
+    testRuntimeOnly(libs.sqlite.jdbc)
 }

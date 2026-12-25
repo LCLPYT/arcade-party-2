@@ -41,6 +41,7 @@ public class SongHandler {
 
     public static final float MUSIC_VOLUME = 0.75f;
     public static final float MARGIN_PERCENT = 0.35f;
+    private static final int MAX_LOAD_ATTEMPTS = 3;
 
     private final SongManager songManager;
     private final Translations translations;
@@ -90,17 +91,25 @@ public class SongHandler {
     }
 
     public CompletableFuture<ConfiguredSong> loadNextSong() {
-        WeightedSong weightedSong;
+        return loadNextSong(MAX_LOAD_ATTEMPTS);
+    }
 
-        if (!priority.isEmpty()) {
-            weightedSong = priority.removeFirst();
-        } else {
-            weightedSong = queue.next();
-        }
+    private CompletableFuture<ConfiguredSong> loadNextSong(int attempts) {
+        LoadableSong loadable = nextSong().getRandomElement(random);
 
-        LoadableSong loadable = weightedSong.getRandomElement(random);
+        return loadable.load(cache, logger).exceptionallyCompose(err -> {
+            if (attempts <= 1) {
+                return CompletableFuture.failedFuture(err);
+            }
 
-        return loadSong(loadable);
+            logger.error("Failed to load song {}, trying the next one", loadable.getId(), err);
+
+            return loadNextSong(attempts - 1);
+        });
+    }
+
+    private synchronized WeightedSong nextSong() {
+        return priority.isEmpty() ? queue.next() : priority.removeFirst();
     }
 
     public void pushSongHistory(ConfiguredSong song) {
@@ -115,10 +124,6 @@ public class SongHandler {
         queue.pushElement(weightedSong);
 
         persistQueue();
-    }
-
-    private CompletableFuture<ConfiguredSong> loadSong(LoadableSong loadable) {
-        return loadable.load(cache, logger);
     }
 
     @Nullable
@@ -254,16 +259,16 @@ public class SongHandler {
 
     public Optional<WeightedSong> getSongByIdAndTime(Identifier id, int startTick) {
         return streamSongsById(id)
-                .filter(song -> song.getInfo().meta().startTick().orElse(0) == startTick)
+                .filter(song -> song.getStartTick() == startTick)
                 .findAny()
                 .map(song -> new SimpleWeightedSong(Set.of(song), id));
     }
 
-    public void pushPrioritySong(WeightedSong song) {
+    public synchronized void pushPrioritySong(WeightedSong song) {
         priority.addFirst(song);
     }
 
-    public boolean hasPrioritySongs() {
+    public synchronized boolean hasPrioritySongs() {
         return !priority.isEmpty();
     }
 

@@ -90,7 +90,7 @@ import kotlin.math.max
 
 private val GAME_ANNOUNCE_DELAY = Ticks.seconds(3)
 private val PREPARATION_TIME = Ticks.seconds(18)
-private const val GAME_SONG_ID = "ap2_game"
+private val GAME_SONG_ID = ApConstants.identifier("game/ap2_game")
 
 class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     args.miniGameArgs.server,
@@ -164,7 +164,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
 
     private suspend fun loadAssets() {
         val song = args.miniGameArgs.songManager
-            .getSongAndCache(MusicHelper.ARCADE_PARTY_GAME_TAG, GAME_SONG_ID)
+            .getSong(GAME_SONG_ID)
             .await()
 
         nextGameSong = song.orElse(null)

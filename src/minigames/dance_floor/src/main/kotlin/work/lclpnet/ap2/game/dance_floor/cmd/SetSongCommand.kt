@@ -54,7 +54,7 @@ class SetSongCommand(
         val id = IdentifierArgument.getId(ctx, "song")
 
         songs.streamSongsById(id)
-            .mapToInt { song -> song!!.getInfo().meta.startTick.orElse(0)!! }
+            .mapToInt { song -> song.startTick }
             .forEach(builder::suggest)
 
         return builder.buildFuture()
