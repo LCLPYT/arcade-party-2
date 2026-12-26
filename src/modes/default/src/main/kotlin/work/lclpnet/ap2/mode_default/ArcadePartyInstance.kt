@@ -9,7 +9,6 @@ import work.lclpnet.activity.Activity
 import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.impl.base.GameQueue
 import work.lclpnet.ap2.impl.base.MiniGameManager
-import work.lclpnet.ap2.api.config.Ap2Config
 import work.lclpnet.ap2.api.stats.SessionStatsRecorder
 import work.lclpnet.ap2.game.MiniGame
 import work.lclpnet.ap2.game.color.SessionColorPreferences
@@ -46,7 +45,6 @@ private const val WIN_SCORE = 30
 class ArcadePartyInstance(
     private val environment: GameEnvironment,
     private val vanillaTranslations: VanillaTranslations,
-    private val configFactory: JsonConfigFactory<Ap2Config>,
     private val miniGameVoteResult: VoteResult<MiniGame>,
     private val logger: Logger
 ) : GameInstance {
@@ -63,16 +61,13 @@ class ArcadePartyInstance(
     }
 
     override fun start() {
-        val bootstrap = ApBootstrap(configFactory, logger) { action ->
+        val bootstrap = ApBootstrap(logger) { action ->
             environment.whenDone(action)
         }
 
         scope.launch {
             try {
-                val configManager = bootstrap.loadConfig()
-
                 val result = bootstrap.dispatch(
-                    configManager.config,
                     environment,
                     vanillaTranslations,
                     fontService

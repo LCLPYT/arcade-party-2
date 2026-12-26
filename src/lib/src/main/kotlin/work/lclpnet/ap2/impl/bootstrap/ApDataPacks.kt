@@ -6,7 +6,6 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.future.future
 import kotlinx.coroutines.withContext
 import org.slf4j.Logger
-import work.lclpnet.ap2.api.config.Ap2Config
 import work.lclpnet.config.json.JsonConfigFactory
 import work.lclpnet.gaco.asset.AssetListingResult
 import work.lclpnet.gaco.asset.CommonAssets
@@ -26,7 +25,6 @@ import java.util.concurrent.Executor
 
 class ApDataPacks(
     private val cacheDirectory: Path,
-    private val configFactory: JsonConfigFactory<Ap2Config>,
     private val logger: Logger
 ) : GameDataPacks {
 
@@ -67,7 +65,7 @@ class ApDataPacks(
         cleanup: MutableList<Runnable>,
         resources: MutableList<AutoCloseable>
     ) {
-        val bootstrap = ApBootstrap(configFactory, logger) { task -> cleanup.add(task) }
+        val bootstrap = ApBootstrap(logger) { task -> cleanup.add(task) }
 
         val assetService = bootstrap.createAssetService(CommonAssets.MAPS).also { resources.add(it) }
         val mapService = MapService(assetService, logger).also { resources.add(it) }

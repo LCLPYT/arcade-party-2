@@ -8,7 +8,6 @@ import net.minecraft.world.item.Items
 import org.slf4j.Logger
 import work.lclpnet.activity.Activity
 import work.lclpnet.ap2.ApConstants
-import work.lclpnet.ap2.api.config.Ap2Config
 import work.lclpnet.ap2.game.MiniGame
 import work.lclpnet.ap2.impl.base.FabricMiniGameManager
 import work.lclpnet.ap2.impl.i18n.PrefixTranslationLoader
@@ -34,7 +33,6 @@ import java.net.MalformedURLException
 import java.nio.file.Path
 
 class ArcadePartyFactory(
-    private val configFactory: JsonConfigFactory<Ap2Config>,
     private val logger: Logger
 ) : GameFactory {
 
@@ -131,6 +129,6 @@ class ArcadePartyFactory(
         else
             VoteResult.empty()
 
-        return ArcadePartyInstance(gameEnvironment, vanillaTranslations, configFactory, miniGameVoteResult, logger)
+        return ArcadePartyInstance(gameEnvironment, vanillaTranslations, miniGameVoteResult, logger)
     }
 }

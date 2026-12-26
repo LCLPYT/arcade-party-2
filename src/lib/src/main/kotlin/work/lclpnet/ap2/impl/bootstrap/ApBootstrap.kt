@@ -5,8 +5,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.future.await
 import org.slf4j.Logger
 import work.lclpnet.ap2.ApConstants
-import work.lclpnet.ap2.api.config.Ap2Config
-import work.lclpnet.ap2.api.config.ConfigManager
 import work.lclpnet.ap2.api.music.SongManager
 import work.lclpnet.ap2.impl.data.DataManager
 import work.lclpnet.ap2.impl.data.JsonDataSource
@@ -42,22 +40,9 @@ import kotlin.io.path.exists
 import kotlin.io.path.readText
 
 class ApBootstrap(
-    private val configFactory: JsonConfigFactory<Ap2Config>,
     private val logger: Logger,
     private val cleanup: Cleanup,
 ) {
-    suspend fun loadConfig(): ConfigManager {
-        val configPath = Path.of("config")
-            .resolve(ApConstants.ID)
-            .resolve("config.json")
-
-        val configManager = ConfigManager(configPath, configFactory, logger)
-
-        configManager.init(Dispatchers.IO.asExecutor()).await()
-
-        return configManager
-    }
-
     /**
      * Creates the asset service for an asset type, configured in `config/ap2/<type>.yml`.
      * If the config file does not exist, the bundled default config is copied first.
@@ -83,7 +68,6 @@ class ApBootstrap(
     }
 
     suspend fun dispatch(
-        config: Ap2Config,
         environment: GameEnvironment,
         vanillaTranslations: VanillaTranslations,
         fontService: FontService
