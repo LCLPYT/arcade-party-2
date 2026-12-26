@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.mode_default.util
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
+import kotlinx.coroutines.CoroutineScope
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.border.WorldBorder
@@ -59,6 +60,7 @@ class DefaultMiniGameHandle(
     private val remake: AtomicBoolean,
     override val rankView: PlayerRankView,
     override val viewDistanceManager: ServerViewDistanceManager,
+    override val coroutineScope: CoroutineScope,
 ) : MiniGameHandle, WorldBorderManager {
 
     override val logger: Logger = LoggerFactory.getLogger(game.id.toString())

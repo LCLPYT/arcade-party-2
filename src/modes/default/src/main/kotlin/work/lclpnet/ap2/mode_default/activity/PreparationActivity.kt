@@ -7,7 +7,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.ChatFormatting
@@ -163,11 +162,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     }
 
     private suspend fun loadAssets() {
-        val song = args.miniGameArgs.songManager
-            .getSong(GAME_SONG_ID)
-            .await()
-
-        nextGameSong = song.orElse(null)
+        nextGameSong = args.miniGameArgs.songManager.getSong(GAME_SONG_ID)
     }
 
     override fun stop() {
@@ -672,7 +667,9 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         animatedTitle!!.start(scheduler, 2)
 
         if (nextGameSong != null && !players.isEmpty()) {
-            this.song = MusicHelper.playSong(nextGameSong, 0.4f, players, server, args.sharedSongCache, logger)
+            scope.launch {
+                song = MusicHelper.playSong(nextGameSong, 0.4f, players, server, args.sharedSongCache, logger)
+            }
         }
     }
 

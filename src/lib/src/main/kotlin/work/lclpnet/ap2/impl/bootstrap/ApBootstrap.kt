@@ -104,7 +104,7 @@ class ApBootstrap(
         )
 
         val songAssetService = withCleanup("song asset service") { createAssetService(ASSET_TYPE_SONGS) }
-        val songManager = withCleanup("song manager") { AssetSongManager(songAssetService, logger) }
+        val songManager = AssetSongManager(songAssetService, logger)
         val dataManager = MutableDataManager()
 
         return coroutineScope {

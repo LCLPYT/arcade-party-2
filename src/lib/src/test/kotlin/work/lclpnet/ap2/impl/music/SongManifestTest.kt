@@ -9,7 +9,6 @@ import org.junit.jupiter.params.provider.ValueSource
 import work.lclpnet.ap2.api.music.SongInfo
 import work.lclpnet.notica.api.StereoMode
 import java.io.IOException
-import java.util.*
 
 class SongManifestTest {
 
@@ -32,8 +31,8 @@ class SongManifestTest {
         assertEquals(SongManifest.Source(null, "怪物 - YOASABI.nbs"), manifest.source)
         assertEquals("Line 1\nLine 2", manifest.info.license)
         assertEquals(
-            SongInfo.Meta("怪物（Monster）", "Someone", "YOASOBI", "BEASTARS", Optional.of(0.45f), Optional.of(14),
-                Optional.of(StereoMode.EQUAL_POWER)),
+            SongInfo.Meta("怪物（Monster）", "Someone", "YOASOBI", "BEASTARS", 0.45f, 14,
+                StereoMode.EQUAL_POWER),
             manifest.info.meta
         )
     }
@@ -57,7 +56,7 @@ class SongManifestTest {
     fun parse_integerVolumeAndNumericTitle() {
         val meta = SongManifest.parse("{ source: a.nbs, volume: 1, title: 1985 }").info.meta
 
-        assertEquals(Optional.of(1f), meta.volume)
+        assertEquals(1f, meta.volume)
         assertEquals("1985", meta.title)
     }
 

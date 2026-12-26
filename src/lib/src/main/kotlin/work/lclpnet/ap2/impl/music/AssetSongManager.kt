@@ -1,10 +1,7 @@
 package work.lclpnet.ap2.impl.music
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.future.future
+import kotlinx.coroutines.withContext
 import net.minecraft.resources.Identifier
 import org.slf4j.Logger
 import work.lclpnet.ap2.api.music.LoadableSong
@@ -16,8 +13,6 @@ import work.lclpnet.gaco.asset.AssetListingResult
 import work.lclpnet.gaco.asset.AssetService
 import work.lclpnet.gaco.asset.ListingItem
 import java.io.IOException
-import java.util.*
-import java.util.concurrent.CompletableFuture
 
 /**
  * Provides songs from asset repositories.
@@ -28,12 +23,11 @@ import java.util.concurrent.CompletableFuture
 class AssetSongManager(
     private val assetService: AssetService,
     private val logger: Logger,
-) : SongManager, AutoCloseable {
+) : SongManager {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val assets = SongAssets(assetService)
 
-    override fun getSongs(tag: Identifier): CompletableFuture<Set<WeightedSong>> = scope.future {
+    override suspend fun getSongs(tag: Identifier): Set<WeightedSong> = withContext(Dispatchers.IO) {
         when (val res = assetService.getListing(tag.assetId)) {
             is AssetListingResult.Success -> res.listing.items.mapNotNullTo(LinkedHashSet()) { readItem(it.item) }
 
@@ -44,14 +38,14 @@ class AssetSongManager(
         }
     }
 
-    override fun getSong(songId: Identifier): CompletableFuture<Optional<WeightedSong>> = scope.future {
+    override suspend fun getSong(songId: Identifier): WeightedSong? = withContext(Dispatchers.IO) {
         try {
             val meta = assets.fetchSong(songId.assetId).manifest.info.meta
 
-            Optional.of(createSong(songId, listOf(Variant(1f, meta))))
+            createSong(songId, listOf(Variant(1f, meta)))
         } catch (e: IOException) {
             logger.error("Failed to fetch song '{}'", songId, e)
-            Optional.empty()
+            null
         }
     }
 
@@ -74,13 +68,9 @@ class AssetSongManager(
     }
 
     private fun createSong(songId: Identifier, variants: List<Variant>): WeightedSong {
-        val songs = variants.mapTo(LinkedHashSet<LoadableSong>()) { AssetLoadableSong(songId, it.weight, it.overrides, assets, scope) }
+        val songs = variants.mapTo(LinkedHashSet<LoadableSong>()) { AssetLoadableSong(songId, it.weight, it.overrides, assets) }
 
         return SimpleWeightedSong(songs, songId)
-    }
-
-    override fun close() {
-        scope.cancel()
     }
 
     /**

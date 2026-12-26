@@ -1,6 +1,5 @@
 package work.lclpnet.ap2.game.pig_race
 
-import kotlinx.coroutines.future.await
 import work.lclpnet.ap2.game.MiniGameFactory
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.MiniGameInstance
@@ -13,10 +12,7 @@ class PigRaceFactory : MiniGameFactory {
 
         val schema = handle.loadSchema(level, PigRaceSchema::class.java)
 
-        val nextRoundSong = handle.songManager
-            .getSong(NEXT_ROUND_SONG_ID)
-            .await()
-            .orElse(null)
+        val nextRoundSong = handle.songManager.getSong(NEXT_ROUND_SONG_ID)
 
         return PigRaceInstance(handle, level, map, schema, nextRoundSong)
     }

@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.game
 
+import kotlinx.coroutines.CoroutineScope
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import org.slf4j.Logger
@@ -65,6 +66,13 @@ interface MiniGameHandle {
      * @return The game scheduler for game logic.
      */
     val scheduler: TaskScheduler
+
+    /**
+     * The coroutine scope of this mini-game.
+     * Coroutines run on the server thread by default.
+     * It is cancelled when the mini-game terminates.
+     */
+    val coroutineScope: CoroutineScope
 
     val translations: Translations
 

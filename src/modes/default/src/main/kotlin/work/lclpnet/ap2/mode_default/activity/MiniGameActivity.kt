@@ -64,6 +64,7 @@ class MiniGameActivity(
             remake,
             args.scoreManager,
             args.viewDistanceManager,
+            scope,
         )
 
         handle.init()  // hook stack is pushed and later popped by handle::unload in stop()

@@ -5,7 +5,6 @@ import work.lclpnet.ap2.api.music.SongInfo
 import work.lclpnet.gaco.asset.internal.format.toKotlin
 import work.lclpnet.notica.api.StereoMode
 import java.io.IOException
-import java.util.*
 
 /**
  * Content of the `song.yml` of a song asset.
@@ -54,9 +53,9 @@ internal fun parseSongMeta(props: Map<*, *>) = SongInfo.Meta(
     props["author"]?.toString(),
     props["original_by"]?.toString(),
     props["from"]?.toString(),
-    Optional.ofNullable((props["volume"] as? Number)?.toFloat()),
-    Optional.ofNullable((props["start"] as? Number)?.toInt()),
-    Optional.ofNullable(props["stereo_mode"]?.toString()?.let(::parseStereoMode)),
+    (props["volume"] as? Number)?.toFloat(),
+    (props["start"] as? Number)?.toInt(),
+    props["stereo_mode"]?.toString()?.let(::parseStereoMode),
 )
 
 private fun parseStereoMode(name: String): StereoMode =

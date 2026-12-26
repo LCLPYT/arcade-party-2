@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.impl.music
 
+import kotlinx.coroutines.runBlocking
 import net.minecraft.resources.Identifier
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.*
@@ -19,11 +20,11 @@ import work.lclpnet.gaco.asset.config.ConfigLoadResult
 import work.lclpnet.gaco.ds.queue.QueuePersistence
 import work.lclpnet.gaco.ds.queue.QueueTransfer
 import work.lclpnet.kibu.translate.Translations
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Path
 import java.util.*
-import java.util.concurrent.CompletionException
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
@@ -51,7 +52,6 @@ class AssetSongManagerTest {
 
     @AfterEach
     fun tearDown() {
-        manager.close()
         service.close()
     }
 
@@ -91,12 +91,12 @@ class AssetSongManagerTest {
         val override = load(first).info
         assertEquals("MIT", override.license)
         assertEquals("Title", override.meta.title)
-        assertEquals(Optional.of(0.7f), override.meta.volume)
-        assertEquals(Optional.of(0), override.meta.startTick)
+        assertEquals(0.7f, override.meta.volume)
+        assertEquals(0, override.meta.startTick)
 
         val default = load(second).info
-        assertEquals(Optional.of(0.5f), default.meta.volume)
-        assertEquals(Optional.of(14), default.meta.startTick)
+        assertEquals(0.5f, default.meta.volume)
+        assertEquals(14, default.meta.startTick)
     }
 
     @Test
@@ -134,7 +134,7 @@ class AssetSongManagerTest {
         val handler = songHandler()
 
         repeat(4) {
-            assertEquals("ap2:pack/good", handler.loadNextSong().join().checkedSong.id.toString())
+            assertEquals("ap2:pack/good", runBlocking { handler.loadNextSong() }.checkedSong.id.toString())
         }
     }
 
@@ -142,7 +142,9 @@ class AssetSongManagerTest {
     fun songHandler_onlyBrokenSongs_fails() {
         listing("first", "- asset: ap2/pack/missing")
 
-        assertThrows<CompletionException> { songHandler().loadNextSong().join() }
+        val handler = songHandler()
+
+        assertThrows<IOException> { runBlocking { handler.loadNextSong() } }
     }
 
     private fun songHandler(): SongHandler {
@@ -152,17 +154,17 @@ class AssetSongManagerTest {
         }
 
         return SongHandler(manager, mock(Translations::class.java), Random(0), logger, persistence)
-            .also { it.loadSongs(tag).join() }
+            .also { runBlocking { it.loadSongs(tag) } }
     }
 
-    private fun getSongs(): Map<String, List<LoadableSong>> = manager.getSongs(tag).join()
+    private fun getSongs(): Map<String, List<LoadableSong>> = runBlocking { manager.getSongs(tag) }
         .associate { it.songId.toString() to it.allElements.toList() }
 
     private fun getSong(name: String): WeightedSong? =
-        manager.getSong(Identifier.parse("ap2:pack/$name")).join().orElse(null)
+        runBlocking { manager.getSong(Identifier.parse("ap2:pack/$name")) }
 
-    private fun load(song: LoadableSong, cache: SongCache = VoidSongCache.INSTANCE): ConfiguredSong =
-        song.load(cache, logger).join()
+    private fun load(song: LoadableSong, cache: SongCache = VoidSongCache): ConfiguredSong =
+        runBlocking { song.load(cache, logger) }
 
     private fun listing(repo: String, items: String) {
         asset(repo, "ap2/dance_floor").resolve("index.yml").writeText("items:\n" + items.prependIndent("  "))

@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.game.pig_race
 
+import kotlinx.coroutines.launch
 import net.minecraft.ChatFormatting.*
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
@@ -373,7 +374,11 @@ class PigRaceInstance(
         scoreboard.updateRoundDisplay(player)
 
         nextRoundSong?.let { song ->
-            MusicHelper.playSong(song, 0.5f, player, gameHandle.server, gameHandle.sharedSongCache, gameHandle.logger)
+            gameHandle.coroutineScope.launch {
+                MusicHelper.playSong(
+                    song, 0.5f, listOf(player), gameHandle.server, gameHandle.sharedSongCache, gameHandle.logger
+                )
+            }
         }
 
         val text = gameHandle.translations
