@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/LCLPYT/arcade-party-2/compare/v0.10.0...v0.11.0) (2026-12-26)
+
+
+### Features
+
+* integrate new asset apis for maps and songs ([#304](https://github.com/LCLPYT/arcade-party-2/issues/304)) ([a925b39](https://github.com/LCLPYT/arcade-party-2/commit/a925b39a14ddd798c2bd319545cfe7f1b98daa67))
+* update docker image to 26.4.1 ([1e6793d](https://github.com/LCLPYT/arcade-party-2/commit/1e6793d5d52ee62f8ec4774eb9509e8d1bf6e76e))
+* upgrade to 26.4 ([45392fc](https://github.com/LCLPYT/arcade-party-2/commit/45392fc31732dc1f8001ea19ab35a7c13f730f24))
+
+
+### Bug Fixes
+
+* bump combat-control version ([c7a69a4](https://github.com/LCLPYT/arcade-party-2/commit/c7a69a4114e37c6b91a95ac1c6e40acf9cf67d57))
+
 ## [0.10.0](https://github.com/LCLPYT/arcade-party-2/compare/v0.9.0...v0.10.0) (2026-09-21)
 
 
