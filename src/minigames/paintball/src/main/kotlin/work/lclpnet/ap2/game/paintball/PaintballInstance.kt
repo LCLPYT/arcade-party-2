@@ -45,6 +45,7 @@ import work.lclpnet.ap2.game.team.TeamManager
 import work.lclpnet.ap2.game.util.createTimer
 import work.lclpnet.ap2.game.util.useAnnouncer
 import work.lclpnet.ap2.game.util.useTeamStats
+import work.lclpnet.ap2.impl.map.getMap
 import work.lclpnet.ap2.impl.util.ItemHelper.getLeatherArmor
 import work.lclpnet.ap2.impl.util.ItemHelper.unbreakable
 import work.lclpnet.ap2.impl.util.VanishManager
@@ -135,7 +136,7 @@ class PaintballInstance(
 
         paintManager.countBlocks()
 
-        val resultSpot = resultSpotFromJson(map.properties.getJSONObject("result-spot"))
+        val resultSpot = resultSpotFromProps(map.properties.getMap("result-spot"))
 
         results = PaintballResults(gameHandle, announcer, level, resultSpot, data, winManager) {
             teams.mapNotNull { teamManager.getTeam(it) }

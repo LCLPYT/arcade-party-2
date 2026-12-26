@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.deadline.vehicle
 
-import org.json.JSONObject
+import work.lclpnet.ap2.impl.map.optFloat
+import work.lclpnet.ap2.impl.map.optMap
 import work.lclpnet.game.map.GameMap
 
 /**
@@ -34,18 +35,18 @@ data class BikeSpec(
          * Every entry is optional and falls back to the [BikeSpec] defaults.
          */
         fun fromMap(map: GameMap): BikeSpec {
-            val json = map.getProperty<Any?>("bike") as? JSONObject ?: return BikeSpec()
+            val props = map.properties.optMap("bike") ?: return BikeSpec()
             val defaults = BikeSpec()
 
             return BikeSpec(
-                mass = json.optFloat("mass", defaults.mass),
-                engineForce = json.optFloat("engine-force", defaults.engineForce),
-                brakeForce = json.optFloat("brake-force", defaults.brakeForce),
-                drag = json.optFloat("drag", defaults.drag),
-                roll = json.optFloat("roll", defaults.roll),
-                minSpeed = json.optFloat("min-speed", defaults.minSpeed),
-                maxSpeed = json.optFloat("max-speed", defaults.maxSpeed),
-                turnRate = json.optFloat("turn-rate", defaults.turnRate),
+                mass = props.optFloat("mass", defaults.mass),
+                engineForce = props.optFloat("engine-force", defaults.engineForce),
+                brakeForce = props.optFloat("brake-force", defaults.brakeForce),
+                drag = props.optFloat("drag", defaults.drag),
+                roll = props.optFloat("roll", defaults.roll),
+                minSpeed = props.optFloat("min-speed", defaults.minSpeed),
+                maxSpeed = props.optFloat("max-speed", defaults.maxSpeed),
+                turnRate = props.optFloat("turn-rate", defaults.turnRate),
             )
         }
     }

@@ -7,10 +7,13 @@ import net.minecraft.core.Vec3i
 import net.minecraft.server.level.ServerLevel
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getNumber
 import work.lclpnet.ap2.impl.util.math.MathUtil
 import work.lclpnet.ap2.impl.util.structure.StructureUtil
 import work.lclpnet.ap2.util.MinecraftDispatcher
 import work.lclpnet.game.map.GameMap
+import work.lclpnet.game.map.requireProperty
 import work.lclpnet.kibu.schematic.FabricBlockStateAdapter
 import work.lclpnet.kibu.schematic.SchematicFormats
 import work.lclpnet.kibu.structure.BlockStructure
@@ -73,13 +76,13 @@ class StackedRoomGenerator<T>(
     }
 
     private fun placeStructures(roomCount: Int, structure: BlockStructure): GeneratorData {
-        val roomStart = MapUtil.readBlockPos(map.requireProperty("room-start"))
+        val roomStart = MapUtil.readBlockPos(map.properties.getList("room-start"))
 
-        val roomDirection = MathUtil.normalize(MapUtil.readBlockPos(map.requireProperty("room-direction")))
+        val roomDirection = MathUtil.normalize(MapUtil.readBlockPos(map.properties.getList("room-direction")))
 
         var spacing = -1
 
-        val spacingProp = map.getProperty<Any?>("room-spacing")
+        val spacingProp = map.properties["room-spacing"]
 
         if (spacingProp is Number) {
             spacing = spacingProp.toInt()
@@ -111,8 +114,8 @@ class StackedRoomGenerator<T>(
     }
 
     private fun assignRooms(participants: Participants, data: GeneratorData): Map<UUID, T> {
-        var spawnOffset: Vec3i = MapUtil.readBlockPos(map.requireProperty("room-player-spawn"))
-        val yaw = MapUtil.readAngle(map.requireProperty("room-player-yaw"))
+        var spawnOffset: Vec3i = MapUtil.readBlockPos(map.properties.getList("room-player-spawn"))
+        val yaw = MapUtil.readAngle(map.properties.getNumber("room-player-yaw"))
 
         if (coordinates == Coordinates.ABSOLUTE) {
             // spawnOffset is given in absolute schematic coordinates => relativize them

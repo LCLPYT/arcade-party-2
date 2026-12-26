@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.world.CircleStructureGenerator
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.access.entity.DisplayEntityAccess
@@ -35,7 +36,7 @@ class GbManager(
     private var playerIndex = -1
 
     fun setupAnchors() {
-        val center = MapUtil.readBlockPos(map.requireProperty("circle-center"))
+        val center = MapUtil.readBlockPos(map.properties.getList("circle-center"))
         circleCenter = Vec3.atBottomCenterOf(center)
 
         val pieces = participants.count()

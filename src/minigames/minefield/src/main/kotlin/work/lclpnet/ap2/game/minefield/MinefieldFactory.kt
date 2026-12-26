@@ -7,7 +7,6 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.gamerules.GameRules
 import net.minecraft.world.phys.shapes.CollisionContext
-import org.json.JSONArray
 import work.lclpnet.ap2.api.util.world.BlockPredicate
 import work.lclpnet.ap2.game.MiniGameFactory
 import work.lclpnet.ap2.game.MiniGameHandle
@@ -15,6 +14,11 @@ import work.lclpnet.ap2.game.MiniGameInstance
 import work.lclpnet.ap2.game.util.openRandomMap
 import work.lclpnet.ap2.game.util.useDebugController
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.optBoolean
+import work.lclpnet.ap2.impl.map.optList
+import work.lclpnet.ap2.impl.map.optNumber
+import work.lclpnet.ap2.impl.map.optString
 import work.lclpnet.ap2.impl.util.world.BfsWorldScanner
 import work.lclpnet.ap2.impl.util.world.CardinalAdjacentBlocks
 import work.lclpnet.ap2.impl.util.world.SimpleAdjacentBlocks
@@ -43,20 +47,18 @@ class MinefieldFactory : MiniGameFactory {
         val (level, map) = handle.openRandomMap()
 
         val scanShape = MapUtil.readShape(map, "scan-shape")
-        val startAnchorPos = MapUtil.readVec3d(map.properties.getJSONArray("start-anchor-pos"))
+        val startAnchorPos = MapUtil.readVec3d(map.properties.getList("start-anchor-pos"))
 
         val spawnShape = MapUtil.readShape(map, "spawn-shape")
         val goalShape = MapUtil.readShape(map, "goal-shape")
         val spawnYaw = MapUtil.readAngle(map.properties.optNumber("spawn-yaw", 0))
         val goalDistance = sqrt(goalShape.bounds().squaredDistanceTo(startAnchorPos))
 
-        val defaultPressurePlates = JSONArray()
-        defaultPressurePlates.put(BlockStateUtils.stringify(Blocks.STONE_PRESSURE_PLATE.defaultBlockState()))
-
-        val pressurePlatesJson = map.properties.optJSONArray("pressure-plates", defaultPressurePlates)
+        val pressurePlateStates = map.properties.optList("pressure-plates")
+            ?: listOf(BlockStateUtils.stringify(Blocks.STONE_PRESSURE_PLATE.defaultBlockState()))
         val pressurePlates = mutableSetOf<BlockState>()
 
-        MapUtil.readBlockStates(pressurePlatesJson, pressurePlates, handle.logger)
+        MapUtil.readBlockStates(pressurePlateStates, pressurePlates, handle.logger)
 
         placeMines(level, map, scanShape, pressurePlates, spawnShape, goalShape)
 
@@ -73,10 +75,10 @@ class MinefieldFactory : MiniGameFactory {
         spawnShape: BlockShape,
         goalShape: BlockShape,
     ) {
-        val scanPositions = map.properties.getJSONArray("scan-positions")
+        val scanPositions = map.properties.getList("scan-positions")
 
         val scannerStarts = scanPositions
-            .filterIsInstance<JSONArray>()
+            .filterIsInstance<List<*>>()
             .mapNotNull { MapUtil.readBlockPos(it) }
             .toSet()
 

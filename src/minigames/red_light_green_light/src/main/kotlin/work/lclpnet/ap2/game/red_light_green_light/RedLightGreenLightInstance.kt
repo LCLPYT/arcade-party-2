@@ -12,7 +12,6 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.scores.Team
-import org.json.JSONArray
 import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.ext.runEveryTick
 import work.lclpnet.ap2.ext.translate
@@ -23,13 +22,15 @@ import work.lclpnet.ap2.game.util.useDataContainer
 import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useTaskDisplay
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.optList
 import work.lclpnet.ap2.impl.util.Fireworks
 import work.lclpnet.ap2.impl.util.movement.MovementListener
 import work.lclpnet.ap2.impl.util.movement.SimpleMovementBlocker
 import work.lclpnet.ap2.util.scoreboard.CustomScoreboardManager
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnYaw
 import work.lclpnet.game.util.RayCaster
 import work.lclpnet.kibu.hook.player.PlayerMoveCallback
 import work.lclpnet.kibu.scheduler.Ticks
@@ -82,11 +83,11 @@ class RedLightGreenLightInstance(gameHandle: MiniGameHandle, level: ServerLevel,
         val map = map
         val world = level
 
-        goal = MapUtil.readBox(map.requireProperty("goal"))
+        goal = MapUtil.readBox(map.properties.getList("goal"))
         tracker = MovementTracker(goal)
 
-        val spawnArea = MapUtil.readBox(map.requireProperty("spawn-area"))
-        val yaw = MapUtils.getSpawnYaw(map)
+        val spawnArea = MapUtil.readBox(map.properties.getList("spawn-area"))
+        val yaw = map.spawnYaw
 
         for (participant in gameHandle.participants) {
             val pos = spawnArea.randomPos(random)
@@ -129,13 +130,13 @@ class RedLightGreenLightInstance(gameHandle: MiniGameHandle, level: ServerLevel,
     }
 
     private fun readTrafficLights() {
-        val json = map.getProperty<JSONArray?>("traffic-lights") ?: return
+        val list = map.properties.optList("traffic-lights") ?: return
 
         trafficLights.clear()
 
-        for (obj in json) {
-            if (obj !is org.json.JSONObject) continue
-            trafficLights.add(trafficLightFromJson(obj))
+        for (obj in list) {
+            if (obj !is Map<*, *>) continue
+            trafficLights.add(trafficLightFromProps(obj))
         }
     }
 
@@ -198,7 +199,7 @@ class RedLightGreenLightInstance(gameHandle: MiniGameHandle, level: ServerLevel,
     }
 
     private fun openGate() {
-        val gate = MapUtil.readBox(map.requireProperty("gate"))
+        val gate = MapUtil.readBox(map.properties.getList("gate"))
         val world = level
         val air = Blocks.AIR.defaultBlockState()
 

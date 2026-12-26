@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TooltipDisplay;
 import work.lclpnet.ap2.impl.data.DataManager;
 import work.lclpnet.ap2.game.MiniGame;
-import work.lclpnet.game.map.GameMap;
+import work.lclpnet.game.map.GameMapProps;
 import work.lclpnet.kibu.translate.Translations;
 
 import java.util.ArrayList;
@@ -21,7 +21,7 @@ import static work.lclpnet.kibu.translate.text.FormatWrapper.styled;
 
 public class IconMaker {
 
-    public static ItemStack createIcon(GameMap map, ServerPlayer player, Translations translations, DataManager dataManager) {
+    public static ItemStack createIcon(GameMapProps map, ServerPlayer player, Translations translations, DataManager dataManager) {
         ItemStack icon = new ItemStack(map.getIcon());
 
         String name = map.getName(translations.getLanguage(player));

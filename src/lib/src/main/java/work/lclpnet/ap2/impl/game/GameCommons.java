@@ -22,7 +22,6 @@ import net.minecraft.world.waypoints.WaypointStyleAsset;
 import net.minecraft.world.waypoints.WaypointStyleAssets;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.json.JSONObject;
 import work.lclpnet.ap2.ApConstants;
 import work.lclpnet.ap2.api.util.action.Action;
 import work.lclpnet.ap2.core.mixin.entity.LivingEntityAccessor;
@@ -30,6 +29,7 @@ import work.lclpnet.ap2.game.MiniGameHandle;
 import work.lclpnet.ap2.game.data.IntDataSink;
 import work.lclpnet.ap2.game.util.HealthDisplay;
 import work.lclpnet.ap2.impl.map.MapUtil;
+import work.lclpnet.ap2.impl.map.PropertyUtil;
 import work.lclpnet.ap2.impl.resource.ApResources;
 import work.lclpnet.ap2.impl.util.debug.DebugController;
 import work.lclpnet.ap2.impl.util.handler.Visibility;
@@ -39,7 +39,7 @@ import work.lclpnet.ap2.impl.util.world.WorldBorderRandomizer;
 import work.lclpnet.ap2.util.scoreboard.CustomScoreboardManager;
 import work.lclpnet.gaco.math.Vec2i;
 import work.lclpnet.game.map.GameMap;
-import work.lclpnet.game.map.MapUtils;
+import work.lclpnet.game.map.MapUtilsKt;
 import work.lclpnet.kibu.access.entity.ArmorStandAccess;
 import work.lclpnet.kibu.access.entity.EntityUtil;
 import work.lclpnet.kibu.access.entity.ServerPlayerAccess;
@@ -123,14 +123,16 @@ public class GameCommons {
     }
 
     public WorldBorderConfig readWorldBorderConfig() {
-        if (!(map.getProperty("world-border") instanceof JSONObject wbConfig)) {
+        var wbConfig = PropertyUtil.optMap(map.getProperties(), "world-border");
+
+        if (wbConfig == null) {
             throw new IllegalStateException("Object property \"world-border\" not set in map properties");
         }
 
         int centerX = 0, centerZ = 0;
 
-        if (wbConfig.has("center")) {
-            Vec2i center = MapUtil.readVec2i(wbConfig.getJSONArray("center"));
+        if (wbConfig.containsKey("center")) {
+            Vec2i center = MapUtil.readVec2i(PropertyUtil.getList(wbConfig, "center"));
 
             centerX = center.x();
             centerZ = center.z();
@@ -138,23 +140,23 @@ public class GameCommons {
 
         int minSize = 5;
 
-        if (wbConfig.has("min-size")) {
-            minSize = wbConfig.getInt("min-size");
+        if (wbConfig.containsKey("min-size")) {
+            minSize = PropertyUtil.getNumber(wbConfig, "min-size").intValue();
 
             if (minSize % 2 == 0) {
                 minSize += 1;
             }
         }
 
-        int maxRadius = wbConfig.getInt("size");
+        int maxRadius = PropertyUtil.getNumber(wbConfig, "size").intValue();
 
         if (maxRadius % 2 == 0) {
             maxRadius += 1;
         }
 
-        boolean randomCenter = wbConfig.optBoolean("random-center", false);
-        boolean alignRandomCenter = wbConfig.optBoolean("align-random-center", true);
-        double damagePerBlock = wbConfig.optDouble("damage-per-block", WorldBorderConfig.DEFAULT_DAMAGE_PER_BLOCK);
+        boolean randomCenter = PropertyUtil.optBoolean(wbConfig, "random-center", false);
+        boolean alignRandomCenter = PropertyUtil.optBoolean(wbConfig, "align-random-center", true);
+        double damagePerBlock = PropertyUtil.optDouble(wbConfig, "damage-per-block", WorldBorderConfig.DEFAULT_DAMAGE_PER_BLOCK);
 
         return new WorldBorderConfig(centerX, centerZ, maxRadius, minSize, randomCenter, alignRandomCenter, damagePerBlock);
     }
@@ -237,7 +239,7 @@ public class GameCommons {
 
         synchronized (this) {
             if (spawns == null) {
-                spawns = List.copyOf(MapUtils.getSpawnPositionsAndRotation(map));
+                spawns = List.copyOf(MapUtilsKt.getSpawnPositionsAndRotation(map));
             }
         }
 

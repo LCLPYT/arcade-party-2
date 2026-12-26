@@ -1,5 +1,11 @@
 package work.lclpnet.ap2.game.musical_minecart
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Holder
@@ -15,7 +21,6 @@ import net.minecraft.world.entity.animal.frog.Frog
 import net.minecraft.world.entity.animal.frog.FrogVariant
 import net.minecraft.world.entity.vehicle.minecart.Minecart
 import net.minecraft.world.phys.Vec3
-import org.json.JSONArray
 import work.lclpnet.ap2.api.music.ConfiguredSong
 import work.lclpnet.ap2.core.type.ApVariantHolder
 import work.lclpnet.ap2.ext.random
@@ -29,6 +34,8 @@ import work.lclpnet.ap2.game.musical_minecart.cmd.SkipSongCommand
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.game.util.createTimer
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.optList
 import work.lclpnet.ap2.impl.music.SongHandler
 import work.lclpnet.ap2.impl.util.SoundHelper
 import work.lclpnet.ap2.util.Hints
@@ -47,7 +54,6 @@ import work.lclpnet.notica.api.PlaybackVariant
 import work.lclpnet.notica.api.SongHandle
 import work.lclpnet.notica.api.StereoMode
 import java.util.*
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.floor
 import kotlin.math.ln
@@ -82,18 +88,19 @@ class MusicalMinecartInstance(
     private var songHandle: SongHandle? = null
     private var timer: BossBarTimer? = null
     private var taskHandles: List<TaskHandle> = emptyList()
-    private var pendingSong: CompletableFuture<ConfiguredSong>? = null
+    private var pendingSong: Deferred<ConfiguredSong>? = null
+    private var playJob: Job? = null
     private var eliminationDelayTicks = Ticks.seconds(9L)
     private var minecartsGlowing = false
 
     override fun prepare() {
-        bounds = MapUtil.readBox(map.requireProperty("bounds"))
+        bounds = MapUtil.readBox(map.properties.getList("bounds"))
 
-        if (map.hasProperty("particle", JSONArray::class.java)) {
-            particleBox = MapUtil.readBox(map.requireProperty("particle"))
+        map.properties.optList("particle")?.let {
+            particleBox = MapUtil.readBox(it)
         }
 
-        val eliminationDelayProp = map.getProperty<Any?>("elimination-delay-ticks")
+        val eliminationDelayProp = map.properties["elimination-delay-ticks"]
 
         if (eliminationDelayProp is Number) {
             eliminationDelayTicks = max(0, eliminationDelayProp.toInt()).toLong()
@@ -142,23 +149,31 @@ class MusicalMinecartInstance(
 
         intermission = false
 
-        var future = pendingSong
+        var loading = pendingSong
 
         if (songs.hasPrioritySongs()) {
-            future = loadNextSong()
+            loading = loadNextSong()
             intermission = pendingSong != null
-        } else if (future == null) {
-            future = loadNextSong().also { pendingSong = it }
+        } else if (loading == null) {
+            loading = loadNextSong().also { pendingSong = it }
         }
 
-        future.whenComplete { res, err ->
-            if (err == null) {
-                playSong(res)
-                return@whenComplete
+        playJob?.cancel()
+
+        playJob = gameHandle.coroutineScope.launch {
+            val song = try {
+                loading.await()
+            } catch (t: Throwable) {
+                if (t is CancellationException) {
+                    ensureActive()
+                }
+
+                gameHandle.logger.error("Failed to load next song", t)
+                winManager.draw()
+                return@launch
             }
 
-            gameHandle.logger.error("Failed to load next song", err)
-            winManager.draw()
+            playSong(song)
         }
     }
 
@@ -173,21 +188,21 @@ class MusicalMinecartInstance(
         val server = gameHandle.server
         val players = PlayerLookup.all(server)
 
-        val song = config.checkedSong()
-        val meta = config.info().meta()
-        val finalVolume = (meta.volume().orElse(1f) ?: 1f) * SongHandler.MUSIC_VOLUME
-        val stereoMode = meta.stereoMode().orElse(StereoMode.SPATIAL)
+        val song = config.checkedSong
+        val meta = config.info.meta
+        val finalVolume = (meta.volume ?: 1f) * SongHandler.MUSIC_VOLUME
+        val stereoMode = meta.stereoMode ?: StereoMode.SPATIAL
 
         val playbackOptions = PlaybackOptions(finalVolume, PlaybackVariant.STREAMED, stereoMode)
 
         val notica = Notica.getInstance(server)
-        songHandle = notica.playSong(song, playbackOptions, meta.startTick().orElse(0) ?: 0, players)
+        songHandle = notica.playSong(song, playbackOptions, meta.startTick ?: 0, players)
 
         val delay = if (DEBUG_FULL_DELAY) MAX_DELAY else (MIN_DELAY..MAX_DELAY).random()
 
         if (DEBUG_INFO) {
             val total = songs.songs.size
-            val done = songs.queue.transfer().occurred().size
+            val done = songs.queue?.transfer()?.occurred()?.size ?: 0
             timer = createTimer("Queue $done / $total", delay)
         }
 
@@ -201,10 +216,8 @@ class MusicalMinecartInstance(
         nowPlaying?.sendTo(players)
     }
 
-    @Synchronized
-    private fun loadNextSong(): CompletableFuture<ConfiguredSong> {
-        return songs.loadNextSong()
-    }
+    private fun loadNextSong(): Deferred<ConfiguredSong> =
+        gameHandle.coroutineScope.async { songs.loadNextSong() }
 
     @Synchronized
     private fun stopMusic() {

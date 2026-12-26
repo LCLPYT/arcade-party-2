@@ -1,9 +1,10 @@
 package work.lclpnet.ap2.game.apocalypse_survival.util
 
 import net.minecraft.server.level.ServerLevel
-import org.json.JSONArray
-import org.json.JSONObject
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.getNumber
 import work.lclpnet.game.map.GameMap
 import java.util.*
 
@@ -15,17 +16,17 @@ class AsSetup(
 ) {
 
     fun readSpawners(): List<MonsterSpawner> {
-        val array = map.requireProperty<JSONArray>("spawners")
+        val array = map.properties.getList("spawners")
 
-        return array.filterIsInstance<JSONObject>().map { createSpawner(it) }
+        return array.filterIsInstance<Map<*, *>>().map { createSpawner(it) }
     }
 
-    private fun createSpawner(json: JSONObject): MonsterSpawner {
-        val stageJson = json.getJSONObject("stage")
-        val blockShape = MapUtil.readShape(stageJson)
+    private fun createSpawner(props: Map<*, *>): MonsterSpawner {
+        val stage = props.getMap("stage")
+        val blockShape = MapUtil.readShape(stage)
 
-        val minSpawnTicks = json.getNumber("min-spawn-ticks").toInt()
-        val maxSpawnTicks = json.getNumber("max-spawn-ticks").toInt()
+        val minSpawnTicks = props.getNumber("min-spawn-ticks").toInt()
+        val maxSpawnTicks = props.getNumber("max-spawn-ticks").toInt()
 
         return MonsterSpawner(world, blockShape, random, targetManager, minSpawnTicks, maxSpawnTicks)
     }

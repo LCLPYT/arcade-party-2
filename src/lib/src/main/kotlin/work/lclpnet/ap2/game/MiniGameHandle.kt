@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.game
 
+import kotlinx.coroutines.CoroutineScope
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import org.slf4j.Logger
@@ -22,7 +23,7 @@ import work.lclpnet.ap2.util.FontService
 import work.lclpnet.ap2.util.ServerViewDistanceManager
 import work.lclpnet.ap2.util.TablistManager
 import work.lclpnet.ap2.util.scoreboard.CustomScoreboardManager
-import work.lclpnet.game.api.WorldFacade
+import work.lclpnet.game.api.LevelFacade
 import work.lclpnet.game.impl.prot.MutableProtectionConfig
 import work.lclpnet.kibu.cmd.type.CommandRegistrar
 import work.lclpnet.kibu.hook.HookRegistrar
@@ -42,7 +43,7 @@ interface MiniGameHandle {
 
     val logger: Logger
 
-    val worldFacade: WorldFacade
+    val levelFacade: LevelFacade
 
     val mapFacade: MapFacade
 
@@ -65,6 +66,13 @@ interface MiniGameHandle {
      * @return The game scheduler for game logic.
      */
     val scheduler: TaskScheduler
+
+    /**
+     * The coroutine scope of this mini-game.
+     * Coroutines run on the server thread by default.
+     * It is cancelled when the mini-game terminates.
+     */
+    val coroutineScope: CoroutineScope
 
     val translations: Translations
 

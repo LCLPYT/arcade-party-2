@@ -51,7 +51,7 @@ abstract class TeamEliminationGameInstance(
 
     private fun resetPlayer(player: ServerPlayer) {
         gameHandle.playerUtil.resetPlayer(player)
-        gameHandle.worldFacade.teleport(player)
+        gameHandle.levelFacade.teleport(player)
     }
 
     protected fun eliminate(team: Team) {

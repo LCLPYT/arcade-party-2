@@ -4,7 +4,6 @@ import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.item.Items
 import org.json.JSONObject
 import work.lclpnet.ap2.ApConstants
-import work.lclpnet.ap2.api.config.Ap2Config
 import work.lclpnet.ap2.impl.bootstrap.ApDataPacks
 import work.lclpnet.config.json.JsonConfigFactory
 import work.lclpnet.game.api.Game
@@ -32,13 +31,8 @@ class ArcadePartyDefaultGame : Game {
     }
 
     override fun getBootstrapDataPacks() =
-        ApDataPacks(cacheDirectory, CONFIG_FACTORY, ApConstants.logger)
+        ApDataPacks(cacheDirectory, ApConstants.logger)
 
     override fun createFactory() =
-        ArcadePartyFactory(CONFIG_FACTORY, ApConstants.logger)
-}
-
-val CONFIG_FACTORY = object : JsonConfigFactory<Ap2Config> {
-    override fun createDefaultConfig() = Ap2Config()
-    override fun createConfig(json: JSONObject) = Ap2Config(json)
+        ArcadePartyFactory(ApConstants.logger)
 }

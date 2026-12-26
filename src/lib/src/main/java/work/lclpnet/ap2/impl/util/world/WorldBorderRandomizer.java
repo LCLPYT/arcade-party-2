@@ -7,7 +7,7 @@ import work.lclpnet.ap2.impl.game.GameCommons;
 import work.lclpnet.ap2.impl.util.debug.DebugController;
 import work.lclpnet.ap2.impl.util.math.MathUtil;
 import work.lclpnet.game.map.GameMap;
-import work.lclpnet.game.map.MapUtils;
+import work.lclpnet.game.map.MapUtilsKt;
 
 import java.util.Random;
 
@@ -57,7 +57,7 @@ public class WorldBorderRandomizer {
 
         if (!DEBUG_RANGES) return;
 
-        double y = MapUtils.getSpawnPosition(map).y();
+        double y = MapUtilsKt.getSpawnPosition(map).y();
 
         debugController.renderer().ifPresent(renderer -> {
             renderer.quadStroke(oldX - range, oldZ - range,

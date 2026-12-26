@@ -1,10 +1,9 @@
 package work.lclpnet.ap2.game.jump_and_run.gen;
 
 import net.minecraft.server.level.ServerLevel;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import org.slf4j.Logger;
 import work.lclpnet.ap2.game.MiniGameHandle;
+import work.lclpnet.ap2.impl.map.PropertyUtil;
 import work.lclpnet.ap2.impl.map.schema.MapSchemaLoader;
 import work.lclpnet.ap2.impl.util.structure.StructureUtil;
 import work.lclpnet.game.map.GameMap;
@@ -79,16 +78,16 @@ public class JumpAndRunSetup {
     }
 
     private List<JumpModule> getModules() {
-        JSONArray modulesJson = map.requireProperty("modules");
+        List<?> moduleList = PropertyUtil.getList(map.getProperties(), "modules");
         List<JumpModule> modules = new ArrayList<>();
 
-        for (Object o : modulesJson) {
-            if (!(o instanceof JSONObject json)) {
+        for (Object o : moduleList) {
+            if (!(o instanceof Map<?, ?> props)) {
                 logger.warn("Invalid modules array entry: {}", o);
                 continue;
             }
 
-            var module = JumpModule.fromJson(json, logger);
+            var module = JumpModule.fromProps(props, logger);
 
             if (module == null) continue;
 

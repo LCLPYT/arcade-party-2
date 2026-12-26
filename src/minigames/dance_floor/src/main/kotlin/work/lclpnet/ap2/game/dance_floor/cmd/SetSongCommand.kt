@@ -11,7 +11,6 @@ import net.minecraft.commands.arguments.IntegerArgument
 import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
 import work.lclpnet.ap2.impl.music.SongHandler
 import work.lclpnet.kibu.cmd.type.CommandRegistrar
 import work.lclpnet.kibu.cmd.type.KibuCommand
@@ -40,9 +39,7 @@ class SetSongCommand(
     private fun availableSongs(
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
-        songs.songIds.stream()
-            .map { obj: Identifier? -> obj.toString() }
-            .forEach { text: String? -> builder.suggest(text) }
+        songs.songIds.forEach { builder.suggest(it.toString()) }
 
         return builder.buildFuture()
     }
@@ -53,9 +50,7 @@ class SetSongCommand(
     ): CompletableFuture<Suggestions> {
         val id = IdentifierArgument.getId(ctx, "song")
 
-        songs.streamSongsById(id)
-            .mapToInt { song -> song!!.getInfo().meta.startTick.orElse(0)!! }
-            .forEach(builder::suggest)
+        songs.findSongsById(id).forEach { builder.suggest(it.startTick) }
 
         return builder.buildFuture()
     }
@@ -63,7 +58,7 @@ class SetSongCommand(
     private fun setSong(ctx: CommandContext<CommandSourceStack>): Int {
         val id = IdentifierArgument.getId(ctx, "song")
 
-        val song = songs.getRandomSongById(id).orElse(null)
+        val song = songs.getRandomSongById(id)
 
         if (song == null) {
             ctx.getSource()!!.sendFailure(Component.literal("Unknown song \"$id\""))
@@ -83,7 +78,7 @@ class SetSongCommand(
         val id = IdentifierArgument.getId(ctx, "song")
         val startTick = IntegerArgument.getInteger(ctx, "time")
 
-        val song = songs.getSongByIdAndTime(id, startTick).orElse(null)
+        val song = songs.getSongByIdAndTime(id, startTick)
 
         if (song == null) {
             ctx.getSource()!!.sendFailure(Component.literal("Unknown song \"$id\" with time $startTick"))

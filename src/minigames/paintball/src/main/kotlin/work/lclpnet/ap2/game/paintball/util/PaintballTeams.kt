@@ -3,13 +3,13 @@ package work.lclpnet.ap2.game.paintball.util
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerPlayer
-import org.json.JSONObject
 import org.slf4j.Logger
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.game.team.DyeTeamKey
 import work.lclpnet.ap2.game.team.TeamKey
 import work.lclpnet.ap2.game.team.TeamManager
 import work.lclpnet.ap2.impl.game.team.ApTeams
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.StreamUtil
 import work.lclpnet.gaco.core.api.Partial
 import work.lclpnet.gaco.ds.IndexedSet
@@ -44,16 +44,16 @@ class PaintballTeams(
 
     private fun setupTeams(): List<PaintballTeam> {
         val props = map.properties
-        val array = props.getJSONArray("teams")
-        val partial = ArrayList<Partial<PaintballTeam, DyeTeamKey>>(array.length())
+        val array = props.getList("teams")
+        val partial = ArrayList<Partial<PaintballTeam, DyeTeamKey>>(array.size)
 
         for (entry in array) {
-            if (entry !is JSONObject) {
+            if (entry !is Map<*, *>) {
                 logger.error("Invalid team entry: {}", entry)
                 continue
             }
 
-            partial.add(paintballTeamFromJson(entry))
+            partial.add(paintballTeamFromProps(entry))
         }
 
         val colorPool = availableTeamColors(props)
@@ -65,8 +65,8 @@ class PaintballTeams(
         }.toList()
     }
 
-    private fun availableTeamColors(props: JSONObject): IndexedSet<DyeTeamKey> {
-        val array = props.getJSONArray("available-team-colors")
+    private fun availableTeamColors(props: Map<*, *>): IndexedSet<DyeTeamKey> {
+        val array = props.getList("available-team-colors")
         val teamPool = IndexedSet<DyeTeamKey>()
 
         for (item in array) {

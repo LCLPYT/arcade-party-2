@@ -34,6 +34,8 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.usePlayerDynamicTaskDisplay
 import work.lclpnet.ap2.game.util.useScoreboardStatsSync
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
 import work.lclpnet.ap2.impl.util.bossbar.DynamicTranslatedPlayerBossBar
 import work.lclpnet.ap2.impl.util.world.BfsWorldScanner
 import work.lclpnet.ap2.impl.util.world.NotOccupiedBlockPredicate
@@ -155,9 +157,9 @@ class PandaFinderInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: G
 
     private fun scanWorld() {
         val map = map
-        val start = MapUtil.readBlockPos(map.requireProperty("search-start"))
-        val bounds = MapUtil.readBox(map.requireProperty("bounds"))
-        val exclude = MapUtil.readBox(map.requireProperty("search-exclude"))
+        val start = MapUtil.readBlockPos(map.properties.getList("search-start"))
+        val bounds = MapUtil.readBox(map.properties.getList("bounds"))
+        val exclude = MapUtil.readBox(map.properties.getList("search-exclude"))
 
         val world = level
 
@@ -175,7 +177,7 @@ class PandaFinderInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: G
     }
 
     private fun readImages() {
-        pandaManager.readImages(map.requireProperty("images"))
+        pandaManager.readImages(map.properties.getMap("images"))
     }
 
     private fun onUseEntity(player: Player, hand: InteractionHand, entity: Entity) {

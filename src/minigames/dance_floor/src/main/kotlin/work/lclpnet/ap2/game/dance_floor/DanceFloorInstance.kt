@@ -1,5 +1,11 @@
 package work.lclpnet.ap2.game.dance_floor
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -10,7 +16,6 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.scores.Team
-import org.json.JSONObject
 import work.lclpnet.ap2.api.music.ConfiguredSong
 import work.lclpnet.ap2.api.music.SongWrapper
 import work.lclpnet.ap2.api.stats.CommonStats
@@ -27,6 +32,8 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useSurvivalMode
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.music.SongHandler
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.impl.util.SoundHelper
@@ -40,7 +47,6 @@ import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.scheduler.Ticks
 import work.lclpnet.kibu.scheduler.api.TaskHandle
-import java.util.concurrent.CompletableFuture
 import kotlin.math.max
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -72,7 +78,8 @@ class DanceFloorInstance(
 ) : EliminationGameInstance(gameHandle, level, map) {
 
     val eliminate = mutableSetOf<ServerPlayer>()
-    var loadingSong: CompletableFuture<ConfiguredSong>? = null
+    private var loadingSong: Deferred<ConfiguredSong>? = null
+    private var playJob: Job? = null
     var currentSong: SongWrapper? = null
     var songProgress: Int? = null
     var totalDurationTicks = 0
@@ -118,10 +125,10 @@ class DanceFloorInstance(
     }
 
     private fun readSpectatorSpawns() {
-        for (item in map.properties.getJSONArray("spectator-spawns")) {
-            if (item !is JSONObject) continue
+        for (item in map.properties.getList("spectator-spawns")) {
+            if (item !is Map<*, *>) continue
 
-            val spawn = MapUtil.readCenteredVec3d(item.getJSONArray("spawn"))
+            val spawn = MapUtil.readCenteredVec3d(item.getList("spawn"))
             val yaw = MapUtil.readAngle(item.optNumber("yaw", 0))
 
             spectatorSpawns.add(PositionRotation(spawn.x, spawn.y, spawn.z, yaw, 0f))
@@ -204,7 +211,7 @@ class DanceFloorInstance(
 
         synchronized(this) {
             if (currentSong == null) {
-                loadingSong?.thenAccept(::playSong)
+                loadingSong?.let(::playWhenLoaded)
             } else {
                 // music already playing (debug-forced mid-window): keep it, just restart the window
                 task = timeout(delayTicks) { stopMusic() }
@@ -215,6 +222,25 @@ class DanceFloorInstance(
 
         for (player in players()) {
             player.inventory.setItem(4, ItemStack.EMPTY)
+        }
+    }
+
+    private fun playWhenLoaded(loading: Deferred<ConfiguredSong>) {
+        playJob?.cancel()
+
+        playJob = gameHandle.coroutineScope.launch {
+            val song = try {
+                loading.await()
+            } catch (t: Throwable) {
+                if (t is CancellationException) {
+                    ensureActive()
+                }
+
+                logger.error("Failed to load next song", t)
+                return@launch
+            }
+
+            playSong(song)
         }
     }
 
@@ -232,7 +258,7 @@ class DanceFloorInstance(
 
     @Synchronized
     fun playSong(song: ConfiguredSong) {
-        val startTick = if (songProgress != null) songProgress!! else song.info.meta.startTick.orElse(0)
+        val startTick = songProgress ?: song.info.meta.startTick ?: 0
 
         currentSong = songHandler.play(song, gameHandle.server, startTick, newSong, true)
         newSong = false
@@ -270,7 +296,8 @@ class DanceFloorInstance(
     }
 
     private fun resetSong() {
-        loadingSong?.cancel(true)
+        playJob?.cancel()
+        loadingSong?.cancel()
         currentSong?.stop()
         currentSong = null
         loadingSong = null
@@ -279,16 +306,12 @@ class DanceFloorInstance(
     }
 
     @Synchronized
-    private fun preloadNextSong(): CompletableFuture<ConfiguredSong> {
-        var current = loadingSong
+    private fun preloadNextSong() {
+        if (loadingSong != null) return
 
-        if (current != null)
-            return current
-
-        current = songHandler.loadNextSong()
-        loadingSong = current
-
-        return current
+        loadingSong = gameHandle.coroutineScope.async {
+            songHandler.loadNextSong()
+        }
     }
 
     @Synchronized
@@ -300,7 +323,7 @@ class DanceFloorInstance(
 
         // pick a safe color reachable from anywhere within the reaction window
         val reach = fairness.selectionReach(blockDelayTicks)
-        val (dyeColor, coverage) = blockRandomizer!!.pickSafeColor(reach)
+        val [dyeColor, coverage] = blockRandomizer!!.pickSafeColor(reach)
         val block = Blocks.WOOL.pick(dyeColor)
 
         currentRoundDifficulty = fairness.difficulty(blockDelayTicks, coverage)

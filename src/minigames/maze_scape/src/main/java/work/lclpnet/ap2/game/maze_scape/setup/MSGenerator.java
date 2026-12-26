@@ -11,6 +11,7 @@ import work.lclpnet.ap2.game.maze_scape.gen.GraphGenerator;
 import work.lclpnet.ap2.game.maze_scape.gen.GraphGenerator.Result;
 import work.lclpnet.ap2.game.maze_scape.gen.Node;
 import work.lclpnet.ap2.game.maze_scape.util.MSStruct;
+import work.lclpnet.ap2.impl.map.PropertyUtil;
 import work.lclpnet.ap2.impl.util.structure.StructureUtil;
 import work.lclpnet.ap2.impl.util.world.ResetBlockWorldModifier;
 import work.lclpnet.gaco.core.util.ThreadUtil;
@@ -72,13 +73,13 @@ public class MSGenerator {
         this.debugger = debugger;
 
         // the generator will continue until the total room area is greater than this value
-        targetArea = ((Number) map.requireProperty("target-room-area")).intValue();
+        targetArea = PropertyUtil.getNumber(map.getProperties(), "target-room-area").intValue();
 
         // the generator will try to only put dead-ends after this many rooms on the path towards the start room
-        int deadEndStart = ((Number) map.requireProperty("dead-end-start-level")).intValue();
+        int deadEndStart = PropertyUtil.getNumber(map.getProperties(), "dead-end-start-level").intValue();
 
         // chance to append a dead-end piece to an open connector instead of closing it
-        Number deadEndChanceProp = map.requireProperty("dead-end-chance");
+        Number deadEndChanceProp = PropertyUtil.getNumber(map.getProperties(), "dead-end-chance");
         deadEndChance = clamp(deadEndChanceProp.floatValue(), 0, 1);
 
         // this will determine the bounding box that the generated pieces must be generated in
@@ -92,7 +93,7 @@ public class MSGenerator {
     }
 
     public static int getMaxChunkSize(GameMap map) {
-        Number maxChunkSizeProp = map.requireProperty("max-chunk-size");
+        Number maxChunkSizeProp = PropertyUtil.getNumber(map.getProperties(), "max-chunk-size");
 
         return Math.max(maxChunkSizeProp.intValue(), 2);
     }
@@ -349,7 +350,7 @@ public class MSGenerator {
                     return;
                 }
             } else if (type == FAILURE) {
-                logger.error("Failed to generate structure. Map: {}, Seed: {}; Retries remaining: {}", map.getDescriptor(), seed, GENERATOR_MAX_TRIES - i - 1);
+                logger.error("Failed to generate structure. Map: {}, Seed: {}; Retries remaining: {}", map.getAsset(), seed, GENERATOR_MAX_TRIES - i - 1);
 
                 // accept result regardless in debug mode
                 if (!DEBUG_GENERATOR) continue;

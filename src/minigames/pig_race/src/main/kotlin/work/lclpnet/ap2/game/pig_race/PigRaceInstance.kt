@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.game.pig_race
 
+import kotlinx.coroutines.launch
 import net.minecraft.ChatFormatting.*
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.world.scores.Team
+import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.api.music.WeightedSong
 import work.lclpnet.ap2.api.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.hooks
@@ -41,6 +43,9 @@ import work.lclpnet.ap2.game.pig_race.util.PRScoreboard
 import work.lclpnet.ap2.game.pig_race.util.createSegmentedPath
 import work.lclpnet.ap2.game.util.useDataContainer
 import work.lclpnet.ap2.game.util.usePlayerDynamicTaskDisplay
+import work.lclpnet.ap2.impl.map.optInt
+import work.lclpnet.ap2.impl.map.optNumber
+import work.lclpnet.ap2.impl.map.optString
 import work.lclpnet.ap2.impl.music.MusicHelper
 import work.lclpnet.ap2.impl.util.ApRegistries
 import work.lclpnet.ap2.impl.util.Fireworks
@@ -72,7 +77,7 @@ import work.lclpnet.kibu.translate.text.FormatWrapper.styled
 import java.util.*
 import kotlin.math.max
 
-const val NEXT_ROUND_SONG_ID = "ap_begin"
+val NEXT_ROUND_SONG_ID: Identifier = ApConstants.identifier("game/ap_begin")
 const val STICK_SLOT = 4
 private const val CATCHUP_MIN_DISTANCE = 10.0
 private const val CATCHUP_MAX_DISTANCE = 75.0
@@ -369,7 +374,11 @@ class PigRaceInstance(
         scoreboard.updateRoundDisplay(player)
 
         nextRoundSong?.let { song ->
-            MusicHelper.playSong(song, 0.5f, player, gameHandle.server, gameHandle.sharedSongCache, gameHandle.logger)
+            gameHandle.coroutineScope.launch {
+                MusicHelper.playSong(
+                    song, 0.5f, listOf(player), gameHandle.server, gameHandle.sharedSongCache, gameHandle.logger
+                )
+            }
         }
 
         val text = gameHandle.translations

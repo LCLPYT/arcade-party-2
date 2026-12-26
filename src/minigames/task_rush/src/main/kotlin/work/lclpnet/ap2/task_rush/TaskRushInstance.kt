@@ -54,7 +54,7 @@ class TaskRushInstance(
         configureDefaults(resetPlayersOnRespawn = false)
 
         for (player in allPlayers()) {
-            gameHandle.worldFacade.teleport(player)
+            gameHandle.levelFacade.teleport(player)
         }
 
         for (player in players()) {

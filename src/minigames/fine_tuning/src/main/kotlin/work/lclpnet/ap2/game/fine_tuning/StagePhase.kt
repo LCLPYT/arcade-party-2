@@ -16,7 +16,6 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
-import org.json.JSONArray
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.data.type.PlayerRef
 import work.lclpnet.ap2.game.fine_tuning.melody.FakeNoteBlockPlayer
@@ -25,6 +24,8 @@ import work.lclpnet.ap2.game.fine_tuning.melody.Note
 import work.lclpnet.ap2.game.fine_tuning.melody.PlayMelodyTask
 import work.lclpnet.ap2.game.util.WinManager
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getNumber
 import work.lclpnet.ap2.impl.util.ColorUtil
 import work.lclpnet.ap2.impl.util.SoundHelper
 import work.lclpnet.ap2.impl.util.movement.SimpleMovementBlocker
@@ -53,14 +54,14 @@ class StagePhase(
 
     fun beginStage() {
         val server = gameHandle.server
-        val worldFacade = gameHandle.worldFacade
+        val levelFacade = gameHandle.levelFacade
         val playerUtil = gameHandle.playerUtil
 
         playerUtil.setDefaultGameMode(GameType.ADVENTURE)
 
         for (player in PlayerLookup.all(server)) {
             playerUtil.resetPlayer(player)
-            worldFacade.teleport(player)
+            levelFacade.teleport(player)
         }
 
         readStageProps()
@@ -71,11 +72,11 @@ class StagePhase(
     }
 
     private fun readStageProps() {
-        presenterPos = MapUtil.readBlockPos(map.requireProperty("presenter-pos"))
-        presenterYaw = MapUtil.readAngle(map.requireProperty("presenter-yaw"))
+        presenterPos = MapUtil.readBlockPos(map.properties.getList("presenter-pos"))
+        presenterYaw = MapUtil.readAngle(map.properties.getNumber("presenter-yaw"))
 
-        val json: JSONArray = map.requireProperty("presenter-note-blocks")
-        val presenterNoteBlocks = FineTuningSetup.readNoteBlockLocations(json, gameHandle.logger)
+        val locations = map.properties.getList("presenter-note-blocks")
+        val presenterNoteBlocks = FineTuningSetup.readNoteBlockLocations(locations, gameHandle.logger)
 
         val notes = IntArray(presenterNoteBlocks.size) { Note.FIS3.ordinal }
         val instruments = Array(presenterNoteBlocks.size) { NoteBlockInstrument.HARP }
@@ -205,13 +206,13 @@ class StagePhase(
         SoundHelper.playSound(server, SoundEvents.UI_LOOM_TAKE_RESULT, SoundSource.NEUTRAL, 0.5f, 1f)
 
         val player = announcePlayerAndGet(server, name, bestRef)
-        val worldFacade = gameHandle.worldFacade
+        val levelFacade = gameHandle.levelFacade
 
         gameHandle.scheduler.timeout(40) { ->
             playMelody(bestMelody.melody, bestMelody.offsets) {
                 if (player != null) {
                     movementBlocker.enableMovement(player)
-                    worldFacade.teleport(player)
+                    levelFacade.teleport(player)
                 }
                 beginWorstMelody()
             }
@@ -242,13 +243,13 @@ class StagePhase(
         SoundHelper.playSound(server, SoundEvents.UI_LOOM_TAKE_RESULT, SoundSource.NEUTRAL, 0.5f, 0f)
 
         val player = announcePlayerAndGet(server, name, worstRef)
-        val worldFacade = gameHandle.worldFacade
+        val levelFacade = gameHandle.levelFacade
 
         gameHandle.scheduler.timeout(40) { ->
             playMelody(worstMelody.melody, worstMelody.offsets) {
                 if (player != null) {
                     movementBlocker.enableMovement(player)
-                    worldFacade.teleport(player)
+                    levelFacade.teleport(player)
                 }
 
                 if (++melodyNumber == MELODY_COUNT) {

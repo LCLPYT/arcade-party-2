@@ -3,10 +3,14 @@ package work.lclpnet.ap2.game.pillar_battle
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import org.json.JSONObject
 import org.slf4j.Logger
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.optList
+import work.lclpnet.ap2.impl.map.optMap
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.util.world.CircleStructureGenerator
 import work.lclpnet.gaco.ds.IndexedSet
 import work.lclpnet.game.map.GameMap
@@ -39,10 +43,10 @@ class PbSetup(
         CompletableFuture.supplyAsync {
             val infos = IndexedSet<PillarInfo>()
             val dir = getWorldDirectory(world).resolve("schematics")
-            val pillarConfig: JSONObject = map.requireProperty("pillars")
+            val pillarConfig = map.properties.getMap("pillars")
 
-            for (name in pillarConfig.keySet()) {
-                val cfg = pillarConfig.optJSONObject(name) ?: run {
+            for (name in pillarConfig.keys.filterIsInstance<String>()) {
+                val cfg = pillarConfig.optMap(name) ?: run {
                     logger.warn("Unexpected config value for pillar {}; object expected", name)
                     continue
                 }
@@ -61,8 +65,8 @@ class PbSetup(
             infos
         }
 
-    private fun loadPillar(path: Path, cfg: JSONObject): PillarInfo? {
-        val spawnTuple = cfg.optJSONArray("spawn") ?: run {
+    private fun loadPillar(path: Path, cfg: Map<*, *>): PillarInfo? {
+        val spawnTuple = cfg.optList("spawn") ?: run {
             logger.error("Pillar spawn is not configured for pillar {}", path)
             return null
         }
@@ -92,12 +96,12 @@ class PbSetup(
 
         var minRadius = CircleStructureGenerator.calculateRadius(structs.size, 9.0)
 
-        (map.getProperty("pillar-min-radius") as? Number)?.toInt()?.let {
+        map.properties.optNumber("pillar-min-radius")?.toInt()?.let {
             minRadius = maxOf(minRadius, it)
         }
 
         val offsetResult = CircleStructureGenerator.generateHorizontalOffsetsRadius(structs, minRadius)
-        val center = MapUtil.readBlockPos(map.requireProperty("pillar-center"))
+        val center = MapUtil.readBlockPos(map.properties.getList("pillar-center"))
 
         val mapping = HashMap<UUID, PositionRotation>()
         val spawns = assignment.spawns

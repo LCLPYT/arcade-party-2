@@ -27,6 +27,7 @@ import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.world.KnockbackKillTracker
 import work.lclpnet.ap2.util.useGameRules
 import work.lclpnet.game.impl.prot.ProtectionTypes
@@ -80,7 +81,7 @@ class BlockDissolveInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
             ProtectionTypes.ALLOW_DAMAGE.allow(config) { _, source -> source.directEntity is Projectile }
         }
 
-        val physicsProperty = map.getProperty<Any>("block_physics")
+        val physicsProperty = map.properties["block_physics"]
 
         if (physicsProperty is Boolean) {
             physics = physicsProperty
@@ -94,7 +95,7 @@ class BlockDissolveInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
         whenBelowCriticalHeight { player ->
             // during the preparation phase, players that fall off are teleported back instead of eliminated
             if (!started) {
-                gameHandle.worldFacade.teleport(player)
+                gameHandle.levelFacade.teleport(player)
                 return@whenBelowCriticalHeight
             }
 
@@ -125,7 +126,7 @@ class BlockDissolveInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
     }
 
     private fun scanWorld() {
-        val bounds = MapUtil.readBox(map.requireProperty("bounds"))
+        val bounds = MapUtil.readBox(map.properties.getList("bounds"))
         val world = level
 
         for (pos in bounds) {

@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.mode_default.util
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
+import kotlinx.coroutines.CoroutineScope
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.border.WorldBorder
@@ -30,8 +31,8 @@ import work.lclpnet.ap2.util.FontService
 import work.lclpnet.ap2.util.ServerViewDistanceManager
 import work.lclpnet.ap2.util.TablistManager
 import work.lclpnet.ap2.util.scoreboard.CustomScoreboardManager
-import work.lclpnet.game.api.WorldFacade
-import work.lclpnet.game.impl.WorldContainer
+import work.lclpnet.game.api.LevelFacade
+import work.lclpnet.game.impl.LevelContainer
 import work.lclpnet.game.impl.prot.BasicProtector
 import work.lclpnet.game.impl.prot.MutableProtectionConfig
 import work.lclpnet.game.util.ProtectorUtils
@@ -59,6 +60,7 @@ class DefaultMiniGameHandle(
     private val remake: AtomicBoolean,
     override val rankView: PlayerRankView,
     override val viewDistanceManager: ServerViewDistanceManager,
+    override val coroutineScope: CoroutineScope,
 ) : MiniGameHandle, WorldBorderManager {
 
     override val logger: Logger = LoggerFactory.getLogger(game.id.toString())
@@ -80,7 +82,7 @@ class DefaultMiniGameHandle(
     private var subWorldManagerInstance: SubWorldManager? = null
 
     @Volatile
-    private var worldContainer: WorldContainer? = null
+    private var levelContainer: LevelContainer? = null
 
     private var level: ServerLevel? = null
 
@@ -113,8 +115,8 @@ class DefaultMiniGameHandle(
     override val gameInfo: GameInfo
         get() = game
 
-    override val worldFacade: WorldFacade
-        get() = args.miniGameArgs.worldFacade
+    override val levelFacade: LevelFacade
+        get() = args.miniGameArgs.levelFacade
 
     override val mapFacade: MapFacade
         get() = args.miniGameArgs.mapFacade
@@ -162,19 +164,18 @@ class DefaultMiniGameHandle(
         get() {
             subWorldManagerInstance?.let { return it }
 
-            val container: WorldContainer
+            val container: LevelContainer
             val manager: SubWorldManager
 
             synchronized(this) {
                 subWorldManagerInstance?.let { return it }
 
-                val repo = mapFacade.assetRepository
                 val server = this.server
 
-                container = WorldContainer(server)
-                manager = SubWorldManager(repo, server, container, logger)
+                container = LevelContainer(server)
+                manager = SubWorldManager(mapFacade, server, container)
 
-                worldContainer = container
+                levelContainer = container
                 subWorldManagerInstance = manager
             }
 
@@ -315,7 +316,8 @@ class DefaultMiniGameHandle(
 
         playerUtil.updatePlayerListNames()
 
-        worldContainer?.unload()
+        subWorldManagerInstance?.close()
+        levelContainer?.unload()
 
         args.viewDistanceManager.reset()
     }

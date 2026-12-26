@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.deadline.trail
 
-import org.json.JSONObject
+import work.lclpnet.ap2.impl.map.optInt
+import work.lclpnet.ap2.impl.map.optMap
 import work.lclpnet.game.map.GameMap
 
 /**
@@ -21,13 +22,13 @@ data class TrailSpec(
          * Every entry is optional and falls back to the [TrailSpec] defaults.
          */
         fun fromMap(map: GameMap): TrailSpec {
-            val json = map.getProperty<Any?>("trail") as? JSONObject ?: return TrailSpec()
+            val props = map.properties.optMap("trail") ?: return TrailSpec()
             val defaults = TrailSpec()
 
             return TrailSpec(
-                initialSegments = json.optInt("initial-segments", defaults.initialSegments),
-                maxSegments = json.optInt("max-segments", defaults.maxSegments),
-                growthInterval = json.optInt("growth-interval", defaults.growthInterval).coerceAtLeast(1),
+                initialSegments = props.optInt("initial-segments", defaults.initialSegments),
+                maxSegments = props.optInt("max-segments", defaults.maxSegments),
+                growthInterval = props.optInt("growth-interval", defaults.growthInterval).coerceAtLeast(1),
             )
         }
     }

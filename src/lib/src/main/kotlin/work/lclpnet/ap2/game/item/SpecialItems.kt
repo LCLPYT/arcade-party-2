@@ -19,17 +19,19 @@ import net.minecraft.world.item.Rarity
 import net.minecraft.world.item.component.DamageResistant
 import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.phys.Vec3
-import org.json.JSONObject
 import work.lclpnet.ap2.api.util.world.BlockPredicate
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.optMap
+import work.lclpnet.ap2.impl.map.optNumber
 import work.lclpnet.ap2.impl.util.IconMaker
 import work.lclpnet.ap2.impl.util.debug.DebugController
 import work.lclpnet.ap2.impl.util.world.WalkableBlockPredicate
 import work.lclpnet.ap2.impl.util.world.block_shape.BlockShape
 import work.lclpnet.gaco.ds.WeightedList
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnPosition
 import work.lclpnet.kibu.access.misc.CustomNbt
 import work.lclpnet.kibu.hook.entity.PlayerInteractionHooks
 import work.lclpnet.kibu.hook.player.PlayerInventoryHooks
@@ -68,10 +70,10 @@ class SpecialItems(
     fun positions(): SpecialItemPositions = positions
 
     fun init() {
-        val cfg = map.getProperty<Any?>("items") as? JSONObject ?: JSONObject()
-        val overrides = cfg.optJSONObject("overrides")
+        val cfg = map.properties.optMap("items").orEmpty()
+        val overrides = cfg.optMap("overrides")
 
-        weightedItems = registry.weightedItems(overrides ?: JSONObject())
+        weightedItems = registry.weightedItems(overrides.orEmpty())
 
         spawnMinTicks = max(1, cfg.optNumber("spawn-min-ticks", spawnMinTicks).toInt())
         spawnMaxTicks = max(1, cfg.optNumber("spawn-max-ticks", spawnMaxTicks).toInt())
@@ -79,7 +81,7 @@ class SpecialItems(
         maxItems = cfg.optNumber("max-items", maxItems).toInt()
 
         // games without a spawn area in their map config spawn items at positions of their own choosing
-        if (cfg.has("spawn-area")) {
+        if ("spawn-area" in cfg) {
             positions.setShape(getSpawnArea(map))
         }
 
@@ -434,12 +436,12 @@ class SpecialItems(
         private const val ITEM_PARTICLE_MAX_TICKS = 38
 
         fun getSpawnArea(map: GameMap): BlockShape {
-            val mapSpawn = BlockPos.containing(MapUtils.getSpawnPosition(map))
+            val mapSpawn = BlockPos.containing(map.spawnPosition)
 
-            val cfg = map.requireProperty<JSONObject>("items")
-            val areaJson = cfg.getJSONObject("spawn-area")
+            val cfg = map.properties.getMap("items")
+            val areaProps = cfg.getMap("spawn-area")
 
-            return MapUtil.readShape(areaJson, mapSpawn)
+            return MapUtil.readShape(areaProps, mapSpawn)
         }
 
         fun create(

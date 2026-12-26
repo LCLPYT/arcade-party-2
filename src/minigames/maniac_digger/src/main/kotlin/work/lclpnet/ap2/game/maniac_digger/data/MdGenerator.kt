@@ -8,9 +8,9 @@ import net.minecraft.world.level.block.Blocks.*
 import net.minecraft.world.level.block.FallingBlock
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.Vec3
-import org.json.JSONArray
 import org.slf4j.Logger
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.structure.StructureUtil
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.WeightedList
@@ -36,13 +36,13 @@ class MdGenerator(
     fun generate(colors: List<DyeColor>): List<MdPipe> {
         val pipeCount = colors.size
 
-        val dimensions: Vec3i = MapUtil.readBlockPos(map.requireProperty("area-dimensions"))
-        val areas: JSONArray = map.requireProperty("areas")
+        val dimensions: Vec3i = MapUtil.readBlockPos(map.properties.getList("area-dimensions"))
+        val areas = map.properties.getList("areas")
 
-        val offsets = ArrayList<BlockPos>(areas.length())
+        val offsets = ArrayList<BlockPos>(areas.size)
 
         for (obj in areas) {
-            if (obj !is JSONArray) {
+            if (obj !is List<*>) {
                 logger.warn("Unexpected array element in areas array (expected array): {}", obj?.javaClass?.simpleName)
                 continue
             }

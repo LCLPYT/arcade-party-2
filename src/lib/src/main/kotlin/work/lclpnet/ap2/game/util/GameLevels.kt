@@ -1,6 +1,8 @@
 package work.lclpnet.ap2.game.util
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.withContext
 import net.minecraft.core.BlockPos
 import net.minecraft.core.GlobalPos
 import net.minecraft.core.registries.Registries
@@ -26,7 +28,7 @@ import net.minecraft.world.level.storage.LevelData
 import work.lclpnet.ap2.ext.mc.setBlock
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.gaco.ds.BlockBox
-import work.lclpnet.game.api.WorldOptions
+import work.lclpnet.game.api.LevelOptions
 import work.lclpnet.game.util.ResetWorldModifier
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.world.mixin.fantasy.RuntimeLevelDataAccessor
@@ -35,11 +37,10 @@ import xyz.nucleoid.fantasy.RuntimeLevelConfig
 import xyz.nucleoid.fantasy.RuntimeLevelData
 import xyz.nucleoid.fantasy.RuntimeLevelHandle
 import java.util.concurrent.CompletableFuture
-import java.util.function.Supplier
 import kotlin.random.Random
 
 object GameLevels {
-    val TemporaryNoTeleport = object : WorldOptions {
+    val TemporaryNoTeleport = object : LevelOptions {
         override fun shouldBeDeleted() = true
         override fun isCleanMapRequired() = true
         override fun shouldTeleportPlayers() = false
@@ -81,20 +82,20 @@ fun ServerLevel.setDifficulty(difficulty: Difficulty) {
 suspend fun MiniGameHandle.generateRandomLevel(
     factory: (ResourceKey<Level>) -> CompletableFuture<RuntimeLevelHandle> = ::createOverworldLevel
 ): ServerLevel {
-    val level = worldFacade.changeLevel(
+    val level = levelFacade.changeLevel(
         gameInfo.identifier("overworld"),
         GameLevels.TemporaryNoTeleport,
         { level ->
-            server.submit(Supplier {
+            withContext(server.asCoroutineDispatcher()) {
                 val spawn = findInitialSpawn(level)
 
                 level.respawnData = LevelData.RespawnData(GlobalPos(level.dimension(), spawn), 0f, 0f)
 
                 PositionRotation(spawn.x + 0.5, spawn.y + 0.5, spawn.z + 0.5, 0f, 0f)
-            })
+            }
         },
-       factory
-    ).await()
+        { key -> factory(key).await() }
+    )
 
     setupGameLevel(level)
 

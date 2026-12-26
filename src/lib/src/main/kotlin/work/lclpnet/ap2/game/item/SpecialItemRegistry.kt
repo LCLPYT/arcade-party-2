@@ -1,7 +1,7 @@
 package work.lclpnet.ap2.game.item
 
 import com.google.common.collect.Iterables
-import org.json.JSONObject
+import work.lclpnet.ap2.impl.map.optFloat
 import work.lclpnet.gaco.ds.WeightedList
 
 class SpecialItemRegistry : SpecialItemRegistrar {
@@ -16,15 +16,11 @@ class SpecialItemRegistry : SpecialItemRegistrar {
         return this
     }
 
-    fun weightedItems(overrides: JSONObject): WeightedList<SpecialItem> {
+    fun weightedItems(overrides: Map<*, *>): WeightedList<SpecialItem> {
         val weighted = WeightedList<SpecialItem>(items.size)
 
         for ((key, entry) in items) {
-            var chance = overrides.optFloat(key)
-
-            if (chance.isNaN()) {
-                chance = entry.chance
-            }
+            val chance = overrides.optFloat(key, entry.chance)
 
             if (chance > 0) {
                 weighted.add(entry.item, entry.chance)

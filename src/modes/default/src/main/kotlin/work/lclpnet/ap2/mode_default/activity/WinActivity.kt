@@ -27,7 +27,7 @@ import work.lclpnet.ap2.mode_default.util.ApBaseArgs
 import work.lclpnet.ap2.mode_default.util.BaseActivityConfigurator
 import work.lclpnet.ap2.util.MinecraftDispatcher
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.spawnPosition
 import work.lclpnet.game.util.ProtectorComponent
 import work.lclpnet.kibu.scheduler.Ticks
 import work.lclpnet.kibu.scheduler.api.Scheduler
@@ -76,7 +76,7 @@ class WinActivity(
 
         scope.launch {
             try {
-                (val world, val map) = PreparationActivity.setupMap(args.miniGameArgs)
+                val [world, map] = openPreparationMap(args.miniGameArgs.mapFacade)
                 onReady(world, map)
             } catch (t: Throwable) {
                 if (t is CancellationException) {
@@ -154,7 +154,7 @@ class WinActivity(
     }
 
     private fun beginFireworks(): Action<Runnable> {
-        val spawn = MapUtils.getSpawnPosition(map)
+        val spawn = map.spawnPosition
         val fireworks = Fireworks(world, spawn, 30.0, random)
 
         return fireworks.start(

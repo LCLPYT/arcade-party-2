@@ -11,7 +11,6 @@ import net.minecraft.commands.arguments.IntegerArgument
 import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
 import work.lclpnet.ap2.impl.music.SongHandler
 import work.lclpnet.kibu.cmd.type.CommandRegistrar
 import work.lclpnet.kibu.cmd.type.KibuCommand
@@ -36,9 +35,7 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
     }
 
     private fun availableSongs(builder: SuggestionsBuilder): CompletableFuture<Suggestions> {
-        songs.songIds.stream()
-            .map { obj: Identifier? -> obj.toString() }
-            .forEach { text: String? -> builder.suggest(text) }
+        songs.songIds.forEach { builder.suggest(it.toString()) }
 
         return builder.buildFuture()
     }
@@ -49,9 +46,7 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
     ): CompletableFuture<Suggestions> {
         val id = IdentifierArgument.getId(ctx, "song")
 
-        songs.streamSongsById(id)
-            .mapToInt { song -> song!!.getInfo().meta.startTick.orElse(0) ?: 0 }
-            .forEach(builder::suggest)
+        songs.findSongsById(id).forEach { builder.suggest(it.startTick) }
 
         return builder.buildFuture()
     }
@@ -59,7 +54,7 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
     private fun setSong(ctx: CommandContext<CommandSourceStack>): Int {
         val id = IdentifierArgument.getId(ctx, "song")
 
-        val song = songs.getRandomSongById(id).orElse(null) ?: run {
+        val song = songs.getRandomSongById(id) ?: run {
             ctx.source.sendFailure(Component.literal("Unknown song \"$id\""))
             return 0
         }
@@ -75,7 +70,7 @@ data class SetSongCommand(val songs: SongHandler, val skipCurrent: Runnable) : K
         val id = IdentifierArgument.getId(ctx, "song")
         val startTick = IntegerArgument.getInteger(ctx, "time")
 
-        val song = songs.getSongByIdAndTime(id, startTick).orElse(null) ?: run {
+        val song = songs.getSongByIdAndTime(id, startTick) ?: run {
             ctx.source.sendFailure(Component.literal("Unknown song \"$id\" with time $startTick"))
             return 0
         }

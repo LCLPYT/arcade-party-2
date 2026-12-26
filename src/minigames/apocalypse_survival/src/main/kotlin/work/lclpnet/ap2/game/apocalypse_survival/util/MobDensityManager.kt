@@ -6,7 +6,8 @@ import net.minecraft.world.entity.ai.util.LandRandomPos
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.gaco.ds.IndexedSet
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.game.map.MapUtils
+import work.lclpnet.game.map.requireProperty
+import work.lclpnet.game.map.spawnPosition
 import java.util.Random
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -25,7 +26,7 @@ class MobDensityManager(map: GameMap, private val random: Random) {
     private var minMobCount = 0
 
     init {
-        val spawn = MapUtils.getSpawnPosition(map)
+        val spawn = map.spawnPosition
         val radiusNum = map.requireProperty<Number>("bounding-box-radius")
 
         centerX = spawn.x()

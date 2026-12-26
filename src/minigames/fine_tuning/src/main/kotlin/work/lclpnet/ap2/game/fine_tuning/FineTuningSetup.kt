@@ -11,10 +11,10 @@ import net.minecraft.world.item.DyeColor
 import net.minecraft.world.level.block.entity.BlockEntityTypes
 import net.minecraft.world.level.block.entity.SignText
 import net.minecraft.world.level.block.entity.SignTextSlot
-import org.json.JSONArray
 import org.slf4j.Logger
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.world.StackedRoomGenerator
 import work.lclpnet.ap2.util.MinecraftDispatcher
 import work.lclpnet.game.map.GameMap
@@ -46,7 +46,7 @@ class FineTuningSetup(
     }
 
     private fun setupRooms() {
-        val testSignRelPos = MapUtil.readBlockPos(map.requireProperty("test-sign"))
+        val testSignRelPos = MapUtil.readBlockPos(map.properties.getList("test-sign"))
         val participants = gameHandle.participants
         val testMsg = gameHandle.translations.translateText("test")
 
@@ -75,14 +75,14 @@ class FineTuningSetup(
     }
 
     companion object {
-        fun readNoteBlockLocations(noteBlockLocations: JSONArray, logger: Logger): Array<BlockPos> {
-            if (noteBlockLocations.isEmpty) throw IllegalStateException("There must be at least one note block configured")
+        fun readNoteBlockLocations(noteBlockLocations: List<*>, logger: Logger): Array<BlockPos> {
+            if (noteBlockLocations.isEmpty()) throw IllegalStateException("There must be at least one note block configured")
 
             val locations = mutableListOf<BlockPos>()
 
             for (obj in noteBlockLocations) {
-                if (obj !is JSONArray) {
-                    logger.warn("Invalid note block location entry of type {}", obj.javaClass.simpleName)
+                if (obj !is List<*>) {
+                    logger.warn("Invalid note block location entry of type {}", obj?.javaClass?.simpleName)
                     continue
                 }
                 locations.add(MapUtil.readBlockPos(obj))

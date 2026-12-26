@@ -1,12 +1,14 @@
 package work.lclpnet.ap2.mode_default.cmd
 
 import com.mojang.brigadier.context.CommandContext
+import kotlinx.coroutines.CoroutineScope
 import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
+import org.slf4j.Logger
 import work.lclpnet.ap2.game.MiniGame
 import work.lclpnet.ap2.impl.map.MapFacade
 import work.lclpnet.ap2.mode_default.cmd.arg.MapSuggestionProvider
@@ -16,8 +18,12 @@ import java.util.function.Supplier
 
 class ForceMapCommand(
     private val mapFacade: MapFacade,
-    private val gameSupplier: Supplier<MiniGame?>
+    scope: CoroutineScope,
+    logger: Logger,
+    gameSupplier: Supplier<MiniGame?>
 ) : KibuCommand {
+
+    private val mapSuggestions = MapSuggestionProvider(mapFacade, scope, logger, gameSupplier)
 
     override fun register(registrar: CommandRegistrar) {
         registrar.registerCommand(command())
@@ -27,7 +33,7 @@ class ForceMapCommand(
         .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
         .then(
             Commands.argument("mapId", IdentifierArgument.id())
-                .suggests(SuggestionProviders.serverOnly(MapSuggestionProvider(mapFacade, gameSupplier)))
+                .suggests(SuggestionProviders.serverOnly(mapSuggestions))
                 .executes { ctx -> forceMap(ctx) }
         )
 

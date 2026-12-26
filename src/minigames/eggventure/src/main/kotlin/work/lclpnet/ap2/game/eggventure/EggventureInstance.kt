@@ -44,6 +44,7 @@ import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.FFAGameInstance
 import work.lclpnet.ap2.game.util.*
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.tags.PlayerHeadTags
 import work.lclpnet.ap2.impl.util.ApRegistries
 import work.lclpnet.ap2.impl.util.ItemHelper
@@ -152,7 +153,7 @@ class EggventureInstance(
     }
 
     override fun go() {
-        val gate: BlockBox = MapUtil.readBox(map.requireProperty("gate"))
+        val gate: BlockBox = MapUtil.readBox(map.properties.getList("gate"))
 
         for (pos in gate) {
             level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())
@@ -212,7 +213,7 @@ class EggventureInstance(
     }
 
     private fun reset(player: ServerPlayer) {
-        gameHandle.worldFacade.teleport(player)
+        gameHandle.levelFacade.teleport(player)
     }
 
     private fun checkNearbyEggs() {

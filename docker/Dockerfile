@@ -45,6 +45,9 @@ RUN --mount=type=cache,target=/root/.gradle \
 # glibc-based distro is required for kibu-physics (libbullet links against glibc)
 FROM eclipse-temurin:25.0.5.1_2-jre-resolute
 
+# Java needs a UTF-8 locale to access files with non-ASCII names, e.g. songs
+ENV LC_ALL=C.UTF-8
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     rsync \
     && rm -rf /var/lib/apt/lists/*

@@ -11,9 +11,9 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.saveddata.maps.MapId
 import net.minecraft.world.phys.Vec3
-import org.json.JSONObject
 import org.slf4j.Logger
 import work.lclpnet.ap2.game.player.Participants
+import work.lclpnet.ap2.impl.map.getList
 import java.util.*
 
 private const val PANDA_COUNT = 100
@@ -111,10 +111,10 @@ class PandaManager(
         current = null
     }
 
-    fun readImages(images: JSONObject) {
+    fun readImages(images: Map<*, *>) {
         val result = HashMap<Panda.Gene, List<Int>>()
 
-        for (key in images.keySet()) {
+        for (key in images.keys.filterIsInstance<String>()) {
             val gene = Panda.Gene.CODEC.parse(JavaOps.INSTANCE, key).result().orElse(null)
 
             if (gene == null) {
@@ -122,8 +122,8 @@ class PandaManager(
                 continue
             }
 
-            val array = images.getJSONArray(key)
-            val ids = ArrayList<Int>(array.length())
+            val array = images.getList(key)
+            val ids = ArrayList<Int>(array.size)
 
             for (o in array) {
                 if (o !is Number) {

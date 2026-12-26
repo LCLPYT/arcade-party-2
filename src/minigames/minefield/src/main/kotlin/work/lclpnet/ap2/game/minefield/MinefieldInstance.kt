@@ -33,6 +33,7 @@ import work.lclpnet.ap2.game.util.addTimer
 import work.lclpnet.ap2.game.util.useDataContainer
 import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useTaskDisplay
+import work.lclpnet.ap2.impl.map.optBoolean
 import work.lclpnet.ap2.impl.util.Fireworks
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.impl.util.SoundHelper

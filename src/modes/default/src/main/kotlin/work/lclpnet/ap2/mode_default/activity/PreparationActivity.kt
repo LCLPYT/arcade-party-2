@@ -2,12 +2,11 @@ package work.lclpnet.ap2.mode_default.activity
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.ChatFormatting
@@ -27,7 +26,6 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.criteria.ObjectiveCriteria
 import org.joml.Vector3d
-import org.json.JSONObject
 import org.slf4j.Logger
 import work.lclpnet.activity.Activity
 import work.lclpnet.activity.ComponentActivity
@@ -45,8 +43,14 @@ import work.lclpnet.ap2.game.MiniGame
 import work.lclpnet.ap2.impl.activity.ArcadePartyComponents
 import work.lclpnet.ap2.impl.base.GameQueue
 import work.lclpnet.ap2.impl.data.DataManager
+import work.lclpnet.ap2.impl.map.MapException
 import work.lclpnet.ap2.impl.map.MapFacade
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getNumber
+import work.lclpnet.ap2.impl.map.levelId
+import work.lclpnet.ap2.impl.map.optDouble
+import work.lclpnet.ap2.impl.map.optMap
 import work.lclpnet.ap2.impl.music.MusicHelper
 import work.lclpnet.ap2.impl.util.IconMaker
 import work.lclpnet.ap2.impl.util.title.AnimatedTitle
@@ -64,8 +68,9 @@ import work.lclpnet.gaco.scene.MixedMountContext
 import work.lclpnet.gaco.scene.Object3d
 import work.lclpnet.gaco.scene.Scene
 import work.lclpnet.gaco.scene.`object`.TranslatedTextDisplayObject
-import work.lclpnet.game.api.WorldOptions
+import work.lclpnet.game.api.LevelOptions
 import work.lclpnet.game.map.GameMap
+import work.lclpnet.game.map.GameMapRef
 import work.lclpnet.game.util.BossBarTimer
 import work.lclpnet.game.util.ProtectorComponent
 import work.lclpnet.kibu.hook.HookRegistrar
@@ -84,7 +89,7 @@ import kotlin.math.max
 
 private val GAME_ANNOUNCE_DELAY = Ticks.seconds(3)
 private val PREPARATION_TIME = Ticks.seconds(18)
-private const val GAME_SONG_ID = "ap2_game"
+private val GAME_SONG_ID = ApConstants.identifier("game/ap2_game")
 
 class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     args.miniGameArgs.server,
@@ -92,7 +97,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
 ), Skippable, GameStartContext {
 
     private var gameChooser: OptionChooser<MiniGame>? = null
-    private var mapChooser: OptionChooser<GameMap>? = null
+    private var mapChooser: OptionChooser<GameMapRef>? = null
     private val activityConfigurator: BaseActivityConfigurator = BaseActivityConfigurator(this, args)
     private var time = 0
     override var isSkip = false
@@ -102,7 +107,6 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     private var bossBarTimer: BossBarTimer? = null
     private var animatedTitle: AnimatedTitle? = null
     private var song: SongWrapper? = null
-    private var reloadJob: Job? = null
     private var onScoreUpdate: Runnable? = null
     private val scope = CoroutineScope(MinecraftDispatcher(args.miniGameArgs.server) + SupervisorJob())
     private var world: ServerLevel? = null
@@ -136,28 +140,29 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
 
         scope.launch {
             try {
-                val setup = async { setupMap(args.miniGameArgs) }
-                val assets = async { loadAssets() }
+                val [world, map] = coroutineScope {
+                    val setup = async {
+                        openPreparationMap(args.miniGameArgs.mapFacade)
+                    }
 
-                assets.await()
-                (val world, val map) = setup.await()
+                    loadAssets()
+
+                    setup.await()
+                }
 
                 onReady(world, map)
             } catch (t: Throwable) {
                 if (t is CancellationException) {
                     ensureActive()
                 }
+
                 args.miniGameArgs.logger.error("Failed to setup preparation activity", t)
             }
         }
     }
 
     private suspend fun loadAssets() {
-        val song = args.miniGameArgs.songManager
-            .getSongAndCache(MusicHelper.ARCADE_PARTY_GAME_TAG, GAME_SONG_ID)
-            .await()
-
-        nextGameSong = song.orElse(null)
+        nextGameSong = args.miniGameArgs.songManager.getSong(GAME_SONG_ID)
     }
 
     override fun stop() {
@@ -225,11 +230,11 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         val commandRegistrar = component(BuiltinComponents.COMMANDS).commands()
 
         SkipCommand(this).register(commandRegistrar)
-        ForceMapCommand(mapFacade) { miniGame }.register(commandRegistrar)
+        ForceMapCommand(mapFacade, scope, args.miniGameArgs.logger) { miniGame }.register(commandRegistrar)
 
         SpectatorCommand(args.playerManager, args.miniGameArgs.translations, immediate = true) { player ->
             args.miniGameArgs.playerUtil.resetPlayer(player)
-            args.miniGameArgs.worldFacade.teleport(player)
+            args.miniGameArgs.levelFacade.teleport(player)
         }.register(commandRegistrar)
 
         args.forceGameCommand.gameEnforcer = { miniGame -> forceGame(miniGame) }
@@ -248,21 +253,6 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     private fun prepareNextMiniGame() {
         if (miniGame == null) {
             miniGame = pickNextGame()
-        }
-
-        val gameId = miniGame!!.id
-
-        if (miniGame!!.usesMaps) {
-            reloadJob = scope.launch {
-                try {
-                    args.miniGameArgs.mapFacade.reloadMaps(gameId)
-                } catch (err: Throwable) {
-                    if (err is CancellationException) {
-                        ensureActive()
-                    }
-                    args.miniGameArgs.logger.error("Failed to reload maps for {}", gameId, err)
-                }
-            }
         }
 
         displayGameQueue()
@@ -314,10 +304,10 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     }
 
     private fun displayGameQueue() {
-        val gameQueue = map!!.getProperty<JSONObject?>("game-queue") ?: return
+        val gameQueue = map!!.properties.optMap("game-queue") ?: return
 
-        val pos = MapUtil.readVec3d(gameQueue.getJSONArray("pos"))
-        val height = max(1.0, gameQueue.getDouble("height"))
+        val pos = MapUtil.readVec3d(gameQueue.getList("pos"))
+        val height = max(1.0, gameQueue.getNumber("height").toDouble())
         val yaw = Math.toRadians(gameQueue.optDouble("yaw", 0.0) + 90f)
 
         val scene = Scene(MixedMountContext(world, dynamicEntityManager))
@@ -514,17 +504,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             return
         }
 
-        val job = reloadJob
-
-        if (job == null) {
-            startGame()
-            return
-        }
-
-        scope.launch {
-            job.join()
-            startGame()
-        }
+        startGame()
     }
 
     private fun startGame() {
@@ -687,7 +667,9 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         animatedTitle!!.start(scheduler, 2)
 
         if (nextGameSong != null && !players.isEmpty()) {
-            this.song = MusicHelper.playSong(nextGameSong, 0.4f, players, server, args.sharedSongCache, logger)
+            scope.launch {
+                song = MusicHelper.playSong(nextGameSong, 0.4f, players, server, args.sharedSongCache, logger)
+            }
         }
     }
 
@@ -784,13 +766,13 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             }
         ).also { it.init(hooks) }
 
-        mapChooser = OptionChooser<GameMap>(
+        mapChooser = OptionChooser<GameMapRef>(
             ApConstants.identifier("force_map"), translations,
             { _ -> Component.literal("Force Map") },
             { player, map -> IconMaker.createIcon(map, player, translations, dataManager) },
             { player, map -> map.getName(translations.getLanguage(player)) },
-            { gameMap, player ->
-                val mapId = gameMap.descriptor.identifier
+            { map, player ->
+                val mapId = map.levelId
                 args.miniGameArgs.mapFacade.forceMap(mapId)
                 player.sendSystemMessage(Component.literal("Next map will be \"$mapId\""))
             }
@@ -835,32 +817,27 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     }
 
     private fun openMapPicker(player: ServerPlayer) {
-        if (miniGame == null) {
+        val gameId = miniGame?.id
+
+        if (gameId == null) {
             player.sendSystemMessage(Component.literal("No maps found").withStyle(ChatFormatting.RED))
             return
         }
 
         scope.launch {
-            val maps = args.miniGameArgs.mapFacade.getMaps(miniGame!!.id)
+            val maps = try {
+                args.miniGameArgs.mapFacade.listMaps(gameId)
+            } catch (e: MapException) {
+                args.miniGameArgs.logger.error("Failed to list maps for {}", gameId, e)
+                player.sendSystemMessage(Component.literal("Failed to list maps").withStyle(ChatFormatting.RED))
+                return@launch
+            }
+
             mapChooser?.open(player, maps)
         }
     }
-
-    data class SetupResult(val world: ServerLevel, val map: GameMap)
-
-    companion object {
-
-        suspend fun setupMap(miniGameArgs: ApMiniGameArgs): SetupResult {
-            val prefix = ApConstants.identifier("preparation")
-
-            val mapId = checkNotNull(miniGameArgs.mapFacade.findMapIdByPrefix(prefix)) {
-                "No map found for prefix $prefix"
-            }
-
-            val world = miniGameArgs.mapFacade.changeMap(mapId, WorldOptions.REUSABLE)
-            val map = checkNotNull(miniGameArgs.mapFacade.getMap(mapId)) { "Map $mapId not found" }
-
-            return SetupResult(world, map)
-        }
-    }
 }
+
+/** Opens the level that is used in between mini-games. */
+suspend fun openPreparationMap(mapFacade: MapFacade): Pair<ServerLevel, GameMap> =
+    mapFacade.openMap("${ApConstants.ID}/preparation", LevelOptions.REUSABLE)

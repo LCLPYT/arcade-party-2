@@ -4,9 +4,11 @@ import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
-import org.json.JSONObject
 import work.lclpnet.ap2.game.knockout.util.DistanceIterator
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
+import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.map.getNumber
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.scheduler.Ticks
 import work.lclpnet.kibu.scheduler.api.RunningTask
@@ -47,16 +49,16 @@ class KnockoutWorldCrumble(private val world: ServerLevel, private val map: Game
     private var periodTicks = DEFAULT_PERIOD_TICKS
 
     fun init() {
-        val crumble: JSONObject = map.requireProperty("crumble")
+        val crumble = map.properties.getMap("crumble")
 
-        if (!crumble.has("radius")) {
+        if ("radius" !in crumble) {
             throw IllegalStateException("Property radius is undefined")
         }
 
         radius = abs(crumble.getNumber("radius").toInt())
 
-        if (crumble.has("center")) {
-            val center = MapUtil.readVec2i(crumble.getJSONArray("center"))
+        if ("center" in crumble) {
+            val center = MapUtil.readVec2i(crumble.getList("center"))
             centerX = center.x()
             centerZ = center.z()
         } else {
@@ -64,11 +66,11 @@ class KnockoutWorldCrumble(private val world: ServerLevel, private val map: Game
             centerZ = 0
         }
 
-        if (crumble.has("delay")) {
+        if ("delay" in crumble) {
             delaySeconds = maxOf(0, crumble.getNumber("delay").toInt())
         }
 
-        if (crumble.has("period")) {
+        if ("period" in crumble) {
             periodTicks = maxOf(1, crumble.getNumber("period").toInt())
         }
 

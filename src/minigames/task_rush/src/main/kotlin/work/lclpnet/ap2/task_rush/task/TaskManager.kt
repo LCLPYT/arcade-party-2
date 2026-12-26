@@ -121,7 +121,7 @@ class TaskManager(
 
         if (!initial) {
             for (player in gameHandle.participants) {
-                gameHandle.worldFacade.teleport(player)
+                gameHandle.levelFacade.teleport(player)
             }
         }
 
@@ -184,7 +184,7 @@ class TaskManager(
 
         val heard = HashSet<UUID>()
 
-        for ((ref, rank) in order) {
+        for ([ref, rank] in order) {
             val player = gameHandle.server.playerList.getPlayer(ref.uuid) ?: continue
 
             heard.add(player.uuid)

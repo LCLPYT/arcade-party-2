@@ -18,7 +18,6 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.level.block.Blocks
-import org.json.JSONArray
 import work.lclpnet.ap2.api.stats.CommonStats.BlocksBroken
 import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
 import work.lclpnet.ap2.api.stats.CommonStats.Kills
@@ -37,6 +36,7 @@ import work.lclpnet.ap2.game.item.SpecialItems
 import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.map.MapUtil
+import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.FallKillTracker
 import work.lclpnet.ap2.impl.util.ItemHelper
 import work.lclpnet.ap2.impl.util.ItemHelper.unbreakable
@@ -266,8 +266,7 @@ class BowSpleefInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: Gam
     private fun removeBlocksUnder() {
         val world = level
 
-        val spawnJson: JSONArray = requireNotNull(map.getProperty("spawn")) { "Spawn not configured" }
-        val spawn = MapUtil.readBlockPos(spawnJson)
+        val spawn = MapUtil.readBlockPos(map.properties.getList("spawn"))
 
         val x = spawn.x
         val y = spawn.y
