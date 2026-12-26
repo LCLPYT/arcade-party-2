@@ -13,6 +13,9 @@ services:
       MAX_MEMORY: 6G
     volumes:
       - data:/data
+    # for attaching (optional)
+    tty: true
+    stdin_open: true
 
 volumes:
   data:

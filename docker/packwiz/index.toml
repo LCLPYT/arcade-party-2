@@ -36,7 +36,7 @@ metafile = true
 
 [[files]]
 file = "mods/gaco.pw.toml"
-hash = "ccb36a1c6fe57b7d82c05b71a0cd43feb317a6baa8d08cd586c0beef658af0a6"
+hash = "db578ba835850559ad48b2618f357985c26ea9a7d4044b07aa106c334d504fee"
 metafile = true
 
 [[files]]
@@ -76,12 +76,12 @@ metafile = true
 
 [[files]]
 file = "mods/mg-api.pw.toml"
-hash = "bd95558796f15fe4495b7004faa5db2359967887844352555c434adfd506bb4c"
+hash = "636bd1468f41abd9dcaf1bb26827d92ef0dad8ed23d76486d78d1486c42001ee"
 metafile = true
 
 [[files]]
 file = "mods/mg-lobby.pw.toml"
-hash = "e487e0c482de294ee002ba96da116043f65a7ba3e5324473cbd1a56e82ef2d0e"
+hash = "b16ba337c4aba2cc2e9af7351a40a27099df86ef902693a8bf29c89518996e81"
 metafile = true
 
 [[files]]
@@ -91,7 +91,7 @@ metafile = true
 
 [[files]]
 file = "mods/notica.pw.toml"
-hash = "bf7256025b6bacc37e70234c250ee9d803413b9b4c2fa528499daf96d94391a1"
+hash = "a21fb1c673743c46e99eb84cec606044feb65d57da148b0a4ae16bdb78379e94"
 metafile = true
 
 [[files]]

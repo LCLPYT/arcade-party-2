@@ -1,7 +1,7 @@
 name = "mg-api"
-filename = "mg-api-0.11.0+26.4.jar"
+filename = "mg-api-0.14.0+26.4.jar"
 
 [download]
-url = "https://github.com/LCLPYT/mg-lobby/releases/download/mg-api-0.11.0%2B26.4/mg-api-0.11.0+26.4.jar"
+url = "https://github.com/LCLPYT/mg-lobby/releases/download/mg-api-0.14.0%2B26.4/mg-api-0.14.0+26.4.jar"
 hash-format = "sha256"
-hash = "9da11300ee1e9cb4232f3385dce524ed2cc5cdbe6277c99b658f75e66223afda"
+hash = "d2a4c6fe9ba12f51f8bae283da5b7d8f026b3ff2e11ab15a0f9838361f971c5b"

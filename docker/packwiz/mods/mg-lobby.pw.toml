@@ -1,7 +1,7 @@
 name = "mg-lobby"
-filename = "mg-lobby-0.87.0+26.4.jar"
+filename = "mg-lobby-0.89.0+26.4.jar"
 
 [download]
-url = "https://github.com/LCLPYT/mg-lobby/releases/download/mg-lobby-0.87.0%2B26.4/mg-lobby-0.87.0+26.4.jar"
+url = "https://github.com/LCLPYT/mg-lobby/releases/download/mg-lobby-0.89.0%2B26.4/mg-lobby-0.89.0+26.4.jar"
 hash-format = "sha256"
-hash = "3fd21e9c77c0d9f320c04d98009d6dce466eb8f46ff756dbd4f8c2b99740efd4"
+hash = "4b3fecdbc92c887ecf7abfed78b39aaf4c8abf774d3183d7fb8bc4fe08428ad3"

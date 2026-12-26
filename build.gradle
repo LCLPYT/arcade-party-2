@@ -165,6 +165,7 @@ dependencies {
     includeImpl(libs.ktor.client.cio)
     includeImpl(libs.ktor.client.content.negotiation)
 
+    // TODO remove ktor in favor of builtin java http client
     // ship ktor libraries for runtime use; should ideally be moved to separate library mod in the future
     include(libs.ktor.utils.jvm)
     include(libs.ktor.http.jvm)
@@ -177,6 +178,14 @@ dependencies {
     include(libs.ktor.events.jvm)
     include(libs.ktor.serialization.kotlinx.jvm)
     include(libs.ktor.serialization.kotlinx.json)
+    include(libs.ktor.openapi.schema.jvm)
+    include(libs.ktor.sse.jvm)
+    include(libs.ktor.websockets.jvm)
+    include(libs.ktor.websocket.serialization.jvm)
+
+    // transitive ktor dependencies that are not shipped by fabric-language-kotlin
+    include(libs.kotlinx.coroutines.slf4j)
+    include(libs.kotlinx.serialization.json.io.jvm)
 
     implementation(libs.fabric.language.kotlin)
 

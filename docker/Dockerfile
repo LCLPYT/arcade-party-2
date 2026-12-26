@@ -8,7 +8,7 @@ COPY docker/download_mrpack_install.sh ./
 RUN ./download_mrpack_install.sh
 
 # only build for amd64 since artifacts (jar + mods.mrpack) are platform independent
-FROM --platform=linux/amd64 eclipse-temurin:25.0.5.1_2-jre-alpine-3.24 AS builder
+FROM --platform=linux/amd64 eclipse-temurin:25.0.5.1_2-jdk-alpine-3.24 AS builder
 
 ARG packwiz_commit=170b22d785959dda5876b54b7f16e1b807a57fb6
 
