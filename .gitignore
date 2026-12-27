@@ -46,3 +46,5 @@ logs/
 
 # local development selection (selective minigame builds)
 /dev.local.properties
+
+.envrc
