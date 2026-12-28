@@ -79,7 +79,7 @@ class ArcadePartyFactory(
     }
 
     override fun createGameSelectedActivity(args: GameStartArgs): Activity {
-        val translations = args.options().context.translations
+        val translations = args.options.context.translations
 
         val gameVotingName = translations.translateText("ap2.game_voting")
 
@@ -123,12 +123,12 @@ class ArcadePartyFactory(
         )
     }
 
-    override fun createInstance(gameEnvironment: GameEnvironment): GameInstance {
+    override fun createInstance(environment: GameEnvironment): GameInstance {
         val miniGameVoteResult = if (miniGameVoting != null)
             miniGameVoting!!.getCurrentResult()
         else
             VoteResult.empty()
 
-        return ArcadePartyInstance(gameEnvironment, vanillaTranslations, miniGameVoteResult, logger)
+        return ArcadePartyInstance(environment, vanillaTranslations, miniGameVoteResult, logger)
     }
 }

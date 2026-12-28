@@ -65,7 +65,6 @@ WORKDIR "/preset"
 COPY docker/server.sh .
 COPY --from=builder /packwiz/mods.mrpack .
 
-COPY --from=builder /project/src/main/resources/assets/ap2/icon_64px.png server/server-icon.png
 COPY --from=builder /project/build/libs/*.jar server/mods/
 
 USER minecraft

@@ -76,12 +76,12 @@ metafile = true
 
 [[files]]
 file = "mods/mg-api.pw.toml"
-hash = "636bd1468f41abd9dcaf1bb26827d92ef0dad8ed23d76486d78d1486c42001ee"
+hash = "8f098f84e7cdf05bb5d4f3ff0ca074060b9aee56f767ed43f3c01354bfce1e7f"
 metafile = true
 
 [[files]]
 file = "mods/mg-lobby.pw.toml"
-hash = "b16ba337c4aba2cc2e9af7351a40a27099df86ef902693a8bf29c89518996e81"
+hash = "648b90aa22e62a9e9cc753b8c706f7e358768fde803ae91b2be8205b74df7f8c"
 metafile = true
 
 [[files]]
