@@ -40,7 +40,7 @@ import kotlin.random.asJavaRandom
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-val DURATION = 2.minutes + 40.seconds
+val DURATION = 2.minutes + 10.seconds
 
 class KingOfTheHillInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: GameMap) : FFAGameInstance(gameHandle, level, map) {
     
