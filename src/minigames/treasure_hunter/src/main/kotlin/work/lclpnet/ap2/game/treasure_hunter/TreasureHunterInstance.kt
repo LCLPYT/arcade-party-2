@@ -1,24 +1,33 @@
 package work.lclpnet.ap2.game.treasure_hunter
 
 import net.minecraft.core.BlockPos
+import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.InteractionResult
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraft.world.level.Explosion
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.ServerExplosion
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.gamerules.GameRules
+import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.api.stats.CommonStats
 import work.lclpnet.ap2.api.stats.CommonStats.BlocksBroken
+import work.lclpnet.ap2.core.mixin.ServerExplosionAccessor
+import work.lclpnet.ap2.ext.commands
 import work.lclpnet.ap2.ext.hooks
 import work.lclpnet.ap2.ext.mc.isOf
+import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.FFAGameInstance
 import work.lclpnet.ap2.game.data.CombinedDataContainer
@@ -33,16 +42,38 @@ import work.lclpnet.ap2.impl.map.MapUtil
 import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.util.ItemHelper
 import work.lclpnet.ap2.impl.util.ItemHelper.unbreakable
+import work.lclpnet.ap2.impl.util.world.ExplosionUtil
 import work.lclpnet.ap2.util.useGameRules
+import work.lclpnet.gaco.core.util.ThreadUtil.executeOn
+import work.lclpnet.gaco.scene.Scene
+import work.lclpnet.gaco.scene.ServerWorldMountContext
+import work.lclpnet.gaco.scene.physics.EntityCollisionManager
+import work.lclpnet.gaco.scene.physics.EntityRefRigidBody
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.access.entity.PlayerInventoryAccess
 import work.lclpnet.kibu.access.entity.ServerPlayerAccess
 import work.lclpnet.kibu.hook.entity.PlayerInteractionHooks
+import work.lclpnet.kibu.physics.api.event.collision.PhysicsSpaceEvents
+import work.lclpnet.kibu.physics.impl.bullet.collision.body.ElementRigidBody
+import work.lclpnet.kibu.physics.impl.bullet.math.Convert.toBullet
+import work.lclpnet.kibu.physics.impl.bullet.thread.PhysicsThread
+import work.lclpnet.kibu.scheduler.Ticks
 import java.util.*
+import kotlin.math.floor
+import kotlin.math.ln
 
 private const val COIN_CHANCE = 0.025f
-
+private const val MIN_TRAPS = 1
+private const val MAX_TRAPS = 4
+private const val EXTRA_TRAP_CHANCE = 0.55f
+private const val TRAP_EXPLOSION_POWER = 4f
+private const val TRAP_CHAIN_DELAY_TICKS = 5
+private const val DEBRIS_IMPULSE = 120.0
+private const val DEBRIS_MAX_IMPULSE = 100.0
+private const val DEBRIS_ORIGIN_DEPTH = 2.0
+const val DEBRIS_MIN_REST_SECONDS = 0.5
+const val DEBRIS_MAX_REST_SECONDS = 1.5
 
 class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: GameMap) : FFAGameInstance(gameHandle, level, map) {
 
@@ -51,6 +82,8 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
     private val score = IntScoreDataContainer(PlayerRef::create)
     override val data = useDataContainer { CombinedDataContainer(listOf(foundChest, score)) }
     private val materials = HashSet<BlockState>()
+    private val traps = HashSet<BlockPos>()
+    private val scene = Scene(ServerWorldMountContext(level))
     private val stats = useFFAStats(winManager, score, CommonStats.IntScore, listOf(
         BlocksBroken
     ))
@@ -70,9 +103,18 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
         val participants = gameHandle.participants
         val translations = gameHandle.translations
 
+        scene.animate(1, gameHandle.rootScheduler)
+
+        setupPlayerCollisions()
+
         PlayerInteractionHooks.USE_BLOCK.registerWith(hooks) { player, world, _, hitResult ->
-            if (player !is ServerPlayer || !participants.isParticipating(player)
-                    || !world.getBlockState(hitResult.blockPos).isOf(Blocks.CHEST)) {
+            if (player !is ServerPlayer || !participants.isParticipating(player)) {
+                return@registerWith InteractionResult.PASS
+            }
+
+            val isTrap = hitResult.blockPos in traps
+
+            if (!isTrap && !world.getBlockState(hitResult.blockPos).isOf(Blocks.CHEST)) {
                 return@registerWith InteractionResult.PASS
             }
 
@@ -80,8 +122,15 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
                 return@registerWith InteractionResult.FAIL
             }
 
-            ServerPlayerAccess.playSoundToPlayer(player, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2f, 1.8f)
-            ServerPlayerAccess.playSoundToPlayer(player, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.2f, 0.5f)
+            if (isTrap) {
+                explodeTrap(hitResult.blockPos)
+                player.playNotifySound(SoundEvents.BLAZE_HURT, SoundSource.HOSTILE, 0.5f, 1.5f)
+                player.addEffect(MobEffectInstance(MobEffects.BLINDNESS, Ticks.seconds(3), 1, false, false))
+                return@registerWith InteractionResult.SUCCESS_SERVER
+            }
+
+            player.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.2f, 1.8f)
+            player.playNotifySound(SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.2f, 0.5f)
 
             val scoreEntry = score.getEntry(player)
                 ?.toText(translations)
@@ -108,9 +157,11 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
             true
         }
 
-        placeChest()
+        placeChests()
 
         useTaskDisplay()
+
+        DebrisCommand(scene, random).register(commands)
     }
 
     override fun go() {
@@ -131,6 +182,19 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
         }
 
         giveShovelsToPlayers()
+    }
+
+    /** Lets players push debris around. */
+    private fun setupPlayerCollisions() {
+        PhysicsSpaceEvents.ELEMENT_ADDED.registerWith(hooks) { _, body ->
+            if (body is EntityRefRigidBody) {
+                body.setTerrainLoadingEnabled(false)
+                body.buoyancyType = ElementRigidBody.BuoyancyType.NONE
+                body.dragType = ElementRigidBody.DragType.NONE
+            }
+        }
+
+        EntityCollisionManager(level) { gameHandle.participants }.init(gameHandle.scheduler)
     }
 
     private fun spawnCoin(pos: BlockPos, world: Level) {
@@ -156,7 +220,7 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
         }
     }
 
-    private fun placeChest() {
+    private fun placeChests() {
         val box = MapUtil.readBox(map.properties.getList("chest-area"))
         val chestAreaList = ArrayList<BlockPos>()
 
@@ -167,7 +231,94 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
             }
         }
 
-        val chestPos = chestAreaList[random.nextInt(chestAreaList.size)]
-        level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState())
+        chestAreaList.shuffle(random)
+
+        level.setBlockAndUpdate(chestAreaList.first(), Blocks.CHEST.defaultBlockState())
+
+        for (pos in chestAreaList.drop(1).take(randomTrapCount())) {
+            level.setBlockAndUpdate(pos, Blocks.TRAPPED_CHEST.defaultBlockState())
+            traps.add(pos)
+        }
+    }
+
+    private fun randomTrapCount(): Int {
+        val p = random.nextDouble()
+        val count = floor(ln(p) / ln(EXTRA_TRAP_CHANCE.toDouble())).toInt()
+
+        return count.coerceIn(MIN_TRAPS, MAX_TRAPS)
+    }
+
+    private fun explodeTrap(pos: BlockPos) {
+        // may have been set off already
+        if (!traps.remove(pos)) return
+
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())
+
+        val center = Vec3.atCenterOf(pos)
+        val explosion = ServerExplosion(
+            level,
+            null,
+            null,
+            null,
+            center,
+            TRAP_EXPLOSION_POWER,
+            false,
+            Explosion.BlockInteraction.KEEP
+        )
+
+        @Suppress("KotlinConstantConditions")
+        val access = explosion as ServerExplosionAccessor
+        val debris = ArrayList<Pair<BlockPos, BlockState>>()
+
+        for (affectedPos in access.invokeCalculateExplodedPositions()) {
+            if (affectedPos in traps) {
+                gameHandle.scheduler.timeout(TRAP_CHAIN_DELAY_TICKS) { ->
+                    explodeTrap(affectedPos)
+                }
+                continue
+            }
+
+            val state = level.getBlockState(affectedPos)
+
+            // the real chest is never part of the materials
+            if (state in materials) {
+                debris.add(affectedPos to state)
+            }
+        }
+
+        for ([debrisPos, _] in debris) {
+            level.setBlockAndUpdate(debrisPos, Blocks.AIR.defaultBlockState())
+        }
+
+        ExplosionUtil.sendExplosion(level, explosion, ParticleTypes.EXPLOSION_EMITTER)
+
+        executeOn(PhysicsThread.get(level)) {
+            for ([debrisPos, state] in debris) {
+                spawnDebris(debrisPos, state, center)
+            }
+        }
+    }
+
+    private fun spawnDebris(blockPos: BlockPos, state: BlockState, explosionCenter: Vec3) {
+        val pos = Vec3.atCenterOf(blockPos)
+
+        // push away from below the trap, otherwise most of the debris would be pressed into the crater floor
+        val offset = pos.subtract(explosionCenter.subtract(0.0, DEBRIS_ORIGIN_DEPTH, 0.0))
+
+        // the impulse decreases with distance
+        val strength = (DEBRIS_IMPULSE * TRAP_EXPLOSION_POWER / offset.length().coerceAtLeast(1.0))
+            .coerceAtMost(DEBRIS_MAX_IMPULSE)
+
+        val impulse = offset.normalize().scale(strength)
+
+        val restSeconds = random.nextDouble(DEBRIS_MIN_REST_SECONDS, DEBRIS_MAX_REST_SECONDS)
+
+        val obj = DebrisBlock(scene, state, level, restSeconds)
+        obj.position.set(pos.x, pos.y, pos.z)
+
+        obj.rigidBody.setPhysicsLocation(toBullet(pos))
+        obj.rigidBody.applyCentralImpulse(toBullet(impulse))
+
+        scene.add(obj)
     }
 }
