@@ -83,5 +83,15 @@ fun FFAGameInstance.setupSidebarScoreboard(data: ScoreListenerView<ServerPlayer,
     allPlayers().forEach(objective::add)
 }
 
+@JvmName("setupSidebarScoreboardDouble")
+fun FFAGameInstance.setupSidebarScoreboard(data: ScoreListenerView<ServerPlayer, Double>, format: String = "%.2f") {
+    val objective = gameHandle.scoreboardManager.translateObjective("points", "ap2.score")
+
+    useScoreboardStatsSync(data, objective, format)
+    objective.setSlot(DisplaySlot.SIDEBAR)
+
+    allPlayers().forEach(objective::add)
+}
+
 fun MapGameInstance.readShape(key: String): BlockShape =
     MapUtil.readShape(map, key)

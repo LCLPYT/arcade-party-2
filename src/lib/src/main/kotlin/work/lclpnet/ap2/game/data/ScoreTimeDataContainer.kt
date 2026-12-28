@@ -37,7 +37,7 @@ class ScoreTimeDataContainer<T, Ref : SubjectRef> @JvmOverloads constructor(
         }
     }
 
-    override fun addScore(subject: T, add: Int) {
+    override fun addScore(subject: T, add: Int): Int {
         val score: Int
 
         synchronized(this) {
@@ -49,6 +49,8 @@ class ScoreTimeDataContainer<T, Ref : SubjectRef> @JvmOverloads constructor(
         for (listener in listeners) {
             listener.accept(subject, score)
         }
+
+        return score
     }
 
     @Synchronized

@@ -33,7 +33,7 @@ class IntScoreDataContainer<T, Ref : SubjectRef> @JvmOverloads constructor(
         scoreMap.put(ref, score)
     }
 
-    override fun addScore(subject: T, add: Int) {
+    override fun addScore(subject: T, add: Int): Int {
         val key = refs.create(subject)
 
         val score = addScore(key, add)
@@ -41,6 +41,8 @@ class IntScoreDataContainer<T, Ref : SubjectRef> @JvmOverloads constructor(
         for (listener in listeners) {
             listener.accept(subject, score)
         }
+
+        return score
     }
 
     @Synchronized
