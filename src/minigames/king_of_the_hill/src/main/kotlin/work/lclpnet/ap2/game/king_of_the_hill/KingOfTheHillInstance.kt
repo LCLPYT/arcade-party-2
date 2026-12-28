@@ -22,7 +22,8 @@ import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.ext.mc.setBlock
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.FFAGameInstance
-import work.lclpnet.ap2.game.util.finaleCompatibleIntScoreContainer
+import work.lclpnet.ap2.game.data.DoubleScoreDataContainer
+import work.lclpnet.ap2.game.data.IntScoreDataContainer
 import work.lclpnet.ap2.game.util.useDataContainer
 import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.useTaskTimer
@@ -43,18 +44,26 @@ val DURATION = 2.minutes + 40.seconds
 
 class KingOfTheHillInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: GameMap) : FFAGameInstance(gameHandle, level, map) {
     
-    override val data = useDataContainer(::finaleCompatibleIntScoreContainer)
+    private val goalTicks = useDataContainer { IntScoreDataContainer(it) }
+
+    /** The final result, which is [goalTicks] converted to seconds. */
+    override val data = useDataContainer { DoubleScoreDataContainer(it, detailKey = "ap2.time.seconds") }
+
     var goalShape: BlockShape? = null
 
     init {
         useOldCombat()
+
+        goalTicks.register { player, ticks ->
+            data.setScore(player, ticks / 20.0)
+        }
     }
 
     override fun prepare() {
         commons().teleportToRandomSpawns(Random.asJavaRandom())
         goalShape = MapUtil.readShape(map, "goal-shape")
 
-        setupSidebarScoreboard(data)
+        setupSidebarScoreboard(data, format = "%.2fs")
 
         useGameRules {
             set(GameRules.MAX_SNOW_ACCUMULATION_HEIGHT, 0)
@@ -98,12 +107,20 @@ class KingOfTheHillInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
             }
         }
 
-        interval(20) { ->
+        runEveryTick { ->
             val inGoal = players().stream().filter { goalShape!!.contains(it.position()) }.toList()
 
             if (inGoal.size == 1) {
-                commons().addScore(inGoal[0], 1, data)
-                inGoal[0].playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.4f, 1.6f)
+                val player = inGoal.first()
+                val score = goalTicks.addScore(player, 1)
+
+                // only play the sound once per second
+                if (goalTicks.getScore(player) % 2 == 0) {
+                    val percent = score / DURATION.inWholeTicks.toFloat()
+                    val pitch = (1.6f + 0.4f * percent).coerceAtMost(2f)
+
+                    player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.1f, pitch)
+                }
             }
         }
 
