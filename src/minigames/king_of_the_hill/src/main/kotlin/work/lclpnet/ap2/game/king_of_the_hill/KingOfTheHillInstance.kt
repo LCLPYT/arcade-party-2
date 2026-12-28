@@ -107,7 +107,11 @@ class KingOfTheHillInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
             }
         }
 
+        val goats = AggressiveGoats(level, players())
+
         runEveryTick { ->
+            goats.tick()
+
             val inGoal = players().stream().filter { goalShape!!.contains(it.position()) }.toList()
 
             if (inGoal.size == 1) {
