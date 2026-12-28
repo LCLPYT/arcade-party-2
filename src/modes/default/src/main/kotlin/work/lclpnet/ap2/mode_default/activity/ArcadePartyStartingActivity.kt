@@ -15,7 +15,7 @@ class ArcadePartyStartingActivity(
     logger: Logger,
     private val miniGameVoting: Voting<MiniGame>
 ) : ComponentActivity(
-    args.options().context.server,
+    args.options.context.server,
     logger
 ) {
 
@@ -26,12 +26,12 @@ class ArcadePartyStartingActivity(
     override fun start() {
         super.start()
 
-        val votingItemSlot = args.itemManager().reserve(4)
+        val votingItemSlot = args.itemManager.reserve(4)
 
         if (votingItemSlot != null) {
             val hooks = component(BuiltinComponents.HOOKS).hooks()
 
-            GameStartUtil.setupVoting(miniGameVoting, hooks, votingItemSlot.slot(), args, Ticks.seconds(15))
+            GameStartUtil.setupVoting(miniGameVoting, hooks, votingItemSlot.slot, args, Ticks.seconds(15))
         }
     }
 }

@@ -1,12 +1,12 @@
 name = "arcade-party-2"
 author = "LCLP"
-version = "0.6.0"
+version = "0.7.0"
 pack-format = "packwiz:1.1.0"
 
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "9a59c6cc1905adc8d8daafaaef781b7ff600cf823e38ba109fe9a659ad85537e"
+hash = "0374d9e3e86a1ec9a946d7fed2894ffcca605e465f7f6c2b1b4fac65ffb9e641"
 
 [versions]
 fabric = "0.20.1"
