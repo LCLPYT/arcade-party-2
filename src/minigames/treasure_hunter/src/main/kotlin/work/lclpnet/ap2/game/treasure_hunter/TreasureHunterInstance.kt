@@ -105,7 +105,7 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
 
         scene.animate(1, gameHandle.rootScheduler)
 
-        setupPlayerCollisions()
+        EntityCollisionManager(level) { gameHandle.participants }.init(gameHandle.scheduler)
 
         PlayerInteractionHooks.USE_BLOCK.registerWith(hooks) { player, world, _, hitResult ->
             if (player !is ServerPlayer || !participants.isParticipating(player)) {
@@ -182,19 +182,6 @@ class TreasureHunterInstance(gameHandle: MiniGameHandle, level: ServerLevel, map
         }
 
         giveShovelsToPlayers()
-    }
-
-    /** Lets players push debris around. */
-    private fun setupPlayerCollisions() {
-        PhysicsSpaceEvents.ELEMENT_ADDED.registerWith(hooks) { _, body ->
-            if (body is EntityRefRigidBody) {
-                body.setTerrainLoadingEnabled(false)
-                body.buoyancyType = ElementRigidBody.BuoyancyType.NONE
-                body.dragType = ElementRigidBody.DragType.NONE
-            }
-        }
-
-        EntityCollisionManager(level) { gameHandle.participants }.init(gameHandle.scheduler)
     }
 
     private fun spawnCoin(pos: BlockPos, world: Level) {
