@@ -25,28 +25,22 @@
           "weight": 10
         }
       ],
-      "functions": [
-        {
-          "function": "minecraft:enchant_with_levels",
-          "levels": 1,
-          "options": [
-            "minecraft:knockback",
-            "minecraft:fire_aspect"
-          ],
-          "conditions": [
-            {
-              "condition": "minecraft:random_chance",
-              "chance": 0.25
-            }
-          ]
+      "modifier": {
+        "type": "minecraft:enchant_with_levels",
+        "levels": 1,
+        "options": [
+          "minecraft:knockback",
+          "minecraft:fire_aspect"
+        ],
+        "condition": {
+          "type": "minecraft:random_chance",
+          "chance": 0.25
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.8
-        }
-      ]
+      },
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.8
+      }
     },
     {
       "rolls": 1,
@@ -60,28 +54,22 @@
           "name": "minecraft:fishing_rod"
         }
       ],
-      "functions": [
-        {
-          "function": "minecraft:enchant_with_levels",
-          "levels": 1,
-          "options": [
-            "minecraft:punch",
-            "minecraft:flame"
-          ],
-          "conditions": [
-            {
-              "condition": "minecraft:random_chance",
-              "chance": 0.23
-            }
-          ]
+      "modifier": {
+        "type": "minecraft:enchant_with_levels",
+        "levels": 1,
+        "options": [
+          "minecraft:punch",
+          "minecraft:flame"
+        ],
+        "condition": {
+          "type": "minecraft:random_chance",
+          "chance": 0.23
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.3
-        }
-      ]
+      },
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.3
+      }
     },
     {
       "rolls": {
@@ -145,8 +133,7 @@
           "name": "minecraft:diamond_boots",
           "weight": 5
         }
-      ],
-      "functions": []
+      ]
     },
     {
       "rolls": {
@@ -173,14 +160,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:cooked_porkchop",
-          "weight": 20,
-          "functions": []
+          "weight": 20
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:cooked_beef",
-          "weight": 20,
-          "functions": []
+          "weight": 20
         },
         {
           "type": "minecraft:item",
@@ -204,8 +189,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:compass",
-          "weight": 1,
-          "conditions": []
+          "weight": 1
         },
         {
           "type": "minecraft:item",
@@ -213,12 +197,10 @@
           "weight": 8
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.8
-        }
-      ]
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.8
+      }
     },
     {
       "rolls": 1,
@@ -227,43 +209,34 @@
           "type": "minecraft:item",
           "name": "minecraft:splash_potion",
           "weight": 5,
-          "functions": [
-            {
-              "function": "minecraft:set_potion",
-              "id": "minecraft:strong_healing"
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_potion",
+            "id": "minecraft:strong_healing"
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:splash_potion",
           "weight": 2,
-          "functions": [
-            {
-              "function": "minecraft:set_potion",
-              "id": "minecraft:harming"
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_potion",
+            "id": "minecraft:harming"
+          }
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:potion",
           "weight": 1,
-          "functions": [
-            {
-              "function": "minecraft:set_potion",
-              "id": "minecraft:regeneration"
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_potion",
+            "id": "minecraft:regeneration"
+          }
         }
       ],
-      "functions": [],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.22
-        }
-      ]
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.22
+      }
     }
   ]
 }
