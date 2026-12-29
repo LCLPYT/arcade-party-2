@@ -24,6 +24,8 @@ interface KitHandle {
     val registries: RegistryAccess
     val readView: KitReadView
 
+    fun mayUseItems(player: ServerPlayer): Boolean
+
     fun hasKitEquipped(player: ServerPlayer, kit: Kit): Boolean {
         return readView.hasKitEquipped(player, kit)
     }
@@ -73,7 +75,7 @@ interface KitHandle {
         val loreToAdd = IconMaker.wrapText(description, 32)
         val newLore: MutableList<Component> = ArrayList(currentLore)
 
-        if (!currentLore.isEmpty()) {
+        if (currentLore.isNotEmpty()) {
             // newline between the lore
             newLore.add(Component.nullToEmpty(""))
         }

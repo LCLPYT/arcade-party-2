@@ -16,7 +16,7 @@ import work.lclpnet.kibu.access.VelocityModifier
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-class LeapKit(
+open class LeapKit(
     handle: KitHandle,
     val leapStrength: Double = 1.8,
     val cooldown: Duration = 3.seconds,

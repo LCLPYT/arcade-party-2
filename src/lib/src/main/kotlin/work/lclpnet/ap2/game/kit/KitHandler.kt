@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec
 import net.fabricmc.fabric.api.event.player.UseItemCallback
 import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
@@ -13,6 +14,7 @@ import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import work.lclpnet.ap2.core.hook.PlayerEliminatedCallback
 import work.lclpnet.ap2.ext.mc.isOf
 import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.game.MiniGameHandle
@@ -34,27 +36,28 @@ private val KIT_SELECTOR_ITEM = Items.NETHER_STAR
 class KitHandler(
     val manager: KitManager,
     private val participants: Participants,
-    private val kitHandle: KitHandle
+    private val kitHandle: KitHandle,
+    private val mayUseItems: MutableSet<UUID>,
 ) {
-    private val mayChangeKit: MutableSet<UUID> = HashSet<UUID>()
+    private val mayChangeKit = HashSet<UUID>()
 
     fun init(hooks: HookRegistrar) {
-        PlayerInteractionHooks.USE_ITEM.registerWith(
-            hooks,
-            UseItemCallback { player: Player, _, hand ->
-                if (player !is ServerPlayer || !participants.isParticipating(player)) {
-                    return@UseItemCallback InteractionResult.PASS
-                }
+        PlayerInteractionHooks.USE_ITEM.registerWith(hooks) { player: Player, _, hand ->
+            if (player !is ServerPlayer || !participants.isParticipating(player)) {
+                return@registerWith InteractionResult.PASS
+            }
 
-                val stack = player.getItemInHand(hand)
+            val stack = player.getItemInHand(hand)
 
-                if (isKitSelector(stack) && canChangeKit(player)) {
-                    openKitSelector(player)
-                    return@UseItemCallback InteractionResult.SUCCESS_SERVER
-                }
+            if (isKitSelector(stack) && canChangeKit(player)) {
+                openKitSelector(player)
+                return@registerWith InteractionResult.SUCCESS_SERVER
+            }
 
-                InteractionResult.PASS
-            })
+            InteractionResult.PASS
+        }
+
+        PlayerEliminatedCallback.HOOK.registerWith(hooks) { disableItemUsage(it) }
     }
 
     @Synchronized
@@ -132,6 +135,28 @@ class KitHandler(
         player.inventory.removeItemNoUpdate(manager.options.kitSelectorSlot)
     }
 
+    @Synchronized
+    fun enableItemUsage(player: ServerPlayer) {
+        mayUseItems.add(player.uuid)
+    }
+
+    @Synchronized
+    fun disableItemUsage(player: ServerPlayer) {
+        mayUseItems.remove(player.uuid)
+    }
+
+    fun enableItemUsage() {
+        participants.forEach { enableItemUsage(it) }
+    }
+
+    @Synchronized
+    fun disableItemUsage() {
+        mayUseItems.clear()
+    }
+
+    @Synchronized
+    fun mayUseItems(player: ServerPlayer): Boolean = player.uuid in mayUseItems
+
     fun closeKitChanger() {
         participants.forEach {
             closeKitChanger(it)
@@ -208,13 +233,23 @@ class KitHandler(
             kitsFactory: (KitHandle) -> List<Kit>
         ): KitHandler {
             val readView = ProxyKitReadView()
-            val handle: DefaultKitHandle = DefaultKitHandle.of(gameHandle, world.registryAccess(), readView)
+
+            val mayUseItems = HashSet<UUID>()
+
+            val handle = DefaultKitHandle(
+                gameHandle = gameHandle,
+                registries = world.registryAccess(),
+                readView = readView,
+                mayUseItems = { player ->
+                    player.uuid in mayUseItems
+                }
+            )
 
             val manager = KitManager(kitsFactory(handle))
 
             readView.inject(manager)
 
-            return KitHandler(manager, gameHandle.participants, handle)
+            return KitHandler(manager, gameHandle.participants, handle, mayUseItems)
         }
     }
 }

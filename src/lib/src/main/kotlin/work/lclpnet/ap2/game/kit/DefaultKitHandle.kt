@@ -2,6 +2,7 @@ package work.lclpnet.ap2.game.kit
 
 import net.minecraft.core.RegistryAccess
 import net.minecraft.resources.Identifier
+import net.minecraft.server.level.ServerPlayer
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.kibu.hook.HookRegistrar
 import work.lclpnet.kibu.scheduler.api.TaskScheduler
@@ -13,20 +14,24 @@ data class DefaultKitHandle(
     override val scheduler: TaskScheduler,
     override val translations: Translations,
     override val registries: RegistryAccess,
-    override val readView: KitReadView
+    override val readView: KitReadView,
+    private val mayUseItemsFun: (ServerPlayer) -> Boolean,
 ) : KitHandle {
 
-    companion object {
+    constructor(
+        gameHandle: MiniGameHandle,
+        registries: RegistryAccess,
+        readView: KitReadView,
+        mayUseItems: (ServerPlayer) -> Boolean,
+    ) : this(
+        gameId = gameHandle.gameInfo.id,
+        hooks = gameHandle.hooks,
+        scheduler = gameHandle.scheduler,
+        translations = gameHandle.translations,
+        registries = registries,
+        readView = readView,
+        mayUseItemsFun = mayUseItems,
+    )
 
-        @JvmStatic
-        fun of(gameHandle: MiniGameHandle, registries: RegistryAccess, readView: KitReadView): DefaultKitHandle =
-            DefaultKitHandle(
-                gameId = gameHandle.gameInfo.id,
-                hooks = gameHandle.hooks,
-                scheduler = gameHandle.scheduler,
-                translations = gameHandle.translations,
-                registries = registries,
-                readView = readView
-            )
-    }
+    override fun mayUseItems(player: ServerPlayer): Boolean = mayUseItemsFun(player)
 }
