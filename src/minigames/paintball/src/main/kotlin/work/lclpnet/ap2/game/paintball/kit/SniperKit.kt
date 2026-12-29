@@ -9,6 +9,7 @@ import net.minecraft.world.item.Items
 import work.lclpnet.ap2.ext.mc.isOf
 import work.lclpnet.ap2.game.kit.KitHandle
 import work.lclpnet.ap2.game.kit.KitOptions
+import work.lclpnet.ap2.game.kit.restrictItemUse
 import work.lclpnet.ap2.game.paintball.util.InkSettings
 import work.lclpnet.ap2.game.paintball.util.InkTrail
 import work.lclpnet.ap2.game.paintball.util.PaintGun
@@ -24,6 +25,13 @@ class SniperKit(handle: KitHandle, private val paintGunManager: PaintGunManager)
     paintGun = sniperGun(),
     paintGunManager = paintGunManager
 ) {
+
+    override fun init(options: KitOptions) {
+        super.init(options)
+
+        // the sniper is charged by using the spyglass in the offhand
+        restrictItemUse { stack -> stack.isOf(Items.SPYGLASS) }
+    }
 
     override fun onUse(player: ServerPlayer, stack: ItemStack): InteractionResult {
         if (!paintGunManager.hasAmmo(player)) {

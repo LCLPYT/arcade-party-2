@@ -143,6 +143,8 @@ class TurfWarsInstance(
     }
 
     override fun go() {
+        kitHandler.enableItemUsage()
+
         changePhase(Build)
 
         translate("phase.build.hint")

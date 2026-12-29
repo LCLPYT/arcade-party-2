@@ -8,6 +8,12 @@ import kotlin.math.min
 
 class PrefabKit(handle: KitHandle, id: String, private val items: List<ItemStack>) : BaseKit(handle, id) {
 
+    override fun init(options: KitOptions) {
+        restrictItemUse { stack ->
+            !stack.isEmpty && items.any { ItemStack.isSameItem(it, stack) }
+        }
+    }
+
     override fun createItemStack(manager: RegistryAccess): ItemStack {
         if (items.isEmpty()) {
             return ItemStack(Items.BARRIER)

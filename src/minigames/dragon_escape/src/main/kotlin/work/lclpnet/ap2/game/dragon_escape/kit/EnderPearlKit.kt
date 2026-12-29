@@ -15,6 +15,7 @@ import work.lclpnet.ap2.core.hook.ProjectileShootCallback
 import work.lclpnet.ap2.game.kit.KitHandle
 import work.lclpnet.ap2.game.kit.KitOptions
 import work.lclpnet.ap2.game.kit.SingleItemKit
+import work.lclpnet.ap2.game.kit.restrictItemUse
 import work.lclpnet.gaco.math.SplinePath
 import work.lclpnet.kibu.access.entity.ServerPlayerAccess
 import work.lclpnet.kibu.access.misc.CustomNbt
@@ -36,6 +37,8 @@ class EnderPearlKit(
     private val refundTasks = HashMap<UUID, TaskHandle>()
 
     override fun init(options: KitOptions) {
+        restrictItemUse()
+
         ProjectileShootCallback.HOOK.registerWith(handle.hooks) { shooter, projectile ->
             if (shooter is ServerPlayer && projectile is ThrownEnderpearl && handle.hasKitEquipped(shooter, this)) {
                 CustomNbt.set(projectile, ORIGIN_CODEC, shooter.position())

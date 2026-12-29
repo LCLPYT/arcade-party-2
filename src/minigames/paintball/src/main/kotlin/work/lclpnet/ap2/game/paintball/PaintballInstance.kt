@@ -252,6 +252,7 @@ class PaintballInstance(
 
         kitHandler.closeKitChanger()
         kitHandler.selectKitItem()
+        kitHandler.enableItemUsage()
 
         respawnCooldown.setOnCooldownOver(::respawnPlayer)
         configureHooksAndProtector()
@@ -274,6 +275,7 @@ class PaintballInstance(
     }
 
     private fun beginResults() {
+        kitHandler.disableItemUsage()
         paintGunManager.shootingEnabled = false
         paintManager.freeze()
 
