@@ -7,8 +7,10 @@
     "defaultRequire": 1
   },
   "mixins": [
+    "ChunkMapAccessor",
     "DamageSourceMixin",
     "MinecraftServerMixin",
+    "PlayerInfoEntryMixin",
     "PlayerListMixin",
     "ResultSlotMixin",
     "ServerChunkCacheAccessor",
@@ -42,6 +44,7 @@
     "entity.EnderDragonMixin",
     "entity.EndermanAccessor",
     "entity.EntityMixin",
+    "entity.EntityTrackerAccessor",
     "entity.EntityTrackerMixin",
     "entity.EntityTypeMixin",
     "entity.FoxMixin",
