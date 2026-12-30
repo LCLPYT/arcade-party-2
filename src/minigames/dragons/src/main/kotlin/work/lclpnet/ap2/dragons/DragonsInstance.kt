@@ -5,6 +5,8 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.level.gamerules.GameRules
+import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
+import work.lclpnet.ap2.api.stats.CommonStats.TimeSurvived
 import work.lclpnet.ap2.dragons.kit.*
 import work.lclpnet.ap2.ext.*
 import work.lclpnet.ap2.game.MiniGameHandle
@@ -12,6 +14,7 @@ import work.lclpnet.ap2.game.base.EliminationGameInstance
 import work.lclpnet.ap2.game.kit.KitHandler
 import work.lclpnet.ap2.game.kit.hasKitEquipped
 import work.lclpnet.ap2.game.util.GameStartSequence
+import work.lclpnet.ap2.game.util.useFFAStats
 import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.useProtector
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
@@ -61,6 +64,10 @@ class DragonsInstance(
         )
     }
 
+    val stats = useFFAStats(winManager, listOf(
+        DistanceMoved, TimeSurvived
+    ))
+
     private val ninjaKit: NinjaKit = kitHandler.manager.get()
     private val fighterKit: FighterKit = kitHandler.manager.get()
     private val shadowDemonKit: ShadowDemonKit = kitHandler.manager.get()
@@ -68,7 +75,10 @@ class DragonsInstance(
     override fun prepare() {
         kitHandler.setup()
         setupDeath()
+        useRemainingPlayersDisplay()
         useOldCombat()
+
+        trackSurvivalTime(stats)
 
         useGameRules {
             set(GameRules.MOB_GRIEFING, true)
@@ -139,6 +149,8 @@ class DragonsInstance(
         kitHandler.enableItemUsage()
 
         scheduleSpawnDragons()
+
+        trackDistanceMoved(stats)
 
         runEveryTick { dragonController.tick() }
 
