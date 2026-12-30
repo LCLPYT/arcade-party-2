@@ -1,21 +1,22 @@
 package work.lclpnet.ap2.dragons
 
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon
+import net.minecraft.world.level.gamerules.GameRules
 import work.lclpnet.ap2.dragons.kit.DragonLeapKit
 import work.lclpnet.ap2.dragons.kit.FlasherKit
-import work.lclpnet.ap2.ext.inWholeTicks
-import work.lclpnet.ap2.ext.logger
-import work.lclpnet.ap2.ext.players
-import work.lclpnet.ap2.ext.runEvery
-import work.lclpnet.ap2.ext.runEveryTick
-import work.lclpnet.ap2.ext.ticks
+import work.lclpnet.ap2.ext.*
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.EliminationGameInstance
 import work.lclpnet.ap2.game.kit.KitHandler
 import work.lclpnet.ap2.game.util.GameStartSequence
+import work.lclpnet.ap2.game.util.useProtector
+import work.lclpnet.ap2.util.useGameRules
+import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.hook.util.PositionRotation
-import java.util.Random
+import java.util.*
 import kotlin.time.Duration.Companion.seconds
 
 class DragonsInstance(
@@ -44,6 +45,12 @@ class DragonsInstance(
 
     override fun prepare() {
         setupKits()
+        useSmoothDeath()
+
+        useGameRules {
+            set(GameRules.NATURAL_HEALTH_REGENERATION, false)
+            set(GameRules.MOB_GRIEFING, true)
+        }
     }
 
     override fun configureStartup(sequence: GameStartSequence) {
@@ -65,6 +72,16 @@ class DragonsInstance(
         scheduleSpawnDragons()
 
         runEveryTick { dragonController.tick() }
+
+        useProtector {
+            ProtectionTypes.ALLOW_DAMAGE.allow(this) { entity, source ->
+                entity is ServerPlayer && source.entity is EnderDragon
+            }
+
+            ProtectionTypes.MOB_GRIEFING.allow(this) { entity, _ ->
+                entity is EnderDragon
+            }
+        }
     }
 
     fun scheduleSpawnDragons() {
