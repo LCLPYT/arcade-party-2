@@ -11,6 +11,7 @@ import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.EliminationGameInstance
 import work.lclpnet.ap2.game.kit.KitHandler
 import work.lclpnet.ap2.game.util.GameStartSequence
+import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.useProtector
 import work.lclpnet.ap2.util.useGameRules
 import work.lclpnet.game.impl.prot.ProtectionTypes
@@ -52,9 +53,9 @@ class DragonsInstance(
     override fun prepare() {
         setupKits()
         useSmoothDeath()
+        useOldCombat()
 
         useGameRules {
-            set(GameRules.NATURAL_HEALTH_REGENERATION, false)
             set(GameRules.MOB_GRIEFING, true)
         }
     }

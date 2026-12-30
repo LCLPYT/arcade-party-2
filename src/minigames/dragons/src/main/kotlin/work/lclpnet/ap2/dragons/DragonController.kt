@@ -8,11 +8,14 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
 import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball
 import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.block.AirBlock
+import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.LevelEvent
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.core.type.ApEnderDragon
 import work.lclpnet.ap2.ext.inWholeTicks
+import work.lclpnet.ap2.ext.mc.setBlock
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.WeightedList
@@ -123,6 +126,21 @@ class DragonController(
         }
 
         attractors.removeIf { --it.remainingTicks <= 0 }
+
+        dragons.forEach { destroyBlocks(it) }
+    }
+
+    private fun destroyBlocks(dragon: ManagedDragon) {
+        val box = BlockBox.of(dragon.entity.boundingBox)
+
+        for (pos in box) {
+            // only remove fluid, since the vanilla logic already handles block destruction
+            val fluid = level.getFluidState(pos)
+
+            if (!fluid.isEmpty) {
+                level.setBlock(pos, Blocks.AIR)
+            }
+        }
     }
 
     private fun nextState(dragon: ManagedDragon): DragonState {
