@@ -20,7 +20,6 @@ import work.lclpnet.ap2.ext.mc.setBlock
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.WeightedList
-import work.lclpnet.kibu.access.entity.EntityUtil
 import work.lclpnet.kibu.hook.util.PositionRotation
 import java.util.*
 import kotlin.math.cos
@@ -41,6 +40,20 @@ private const val DIVE_COMMIT_DISTANCE = 24.0
 /** Prevents the dragon from circling around the locked position if it can't turn quickly enough to reach it. */
 private val DIVE_COMMIT_MAX_DURATION = 2.seconds
 private const val DIVE_HEIGHT_OFFSET = -2.0
+
+/** Chance that a dive is replaced by an attack from below. */
+private const val DIVE_ASCEND_CHANCE = 0.1f
+private const val DIVE_ASCEND_DEPTH_BELOW_PLAYER = 50.0
+private const val DIVE_ASCEND_DEPTH_TOLERANCE = 8.0
+private val DIVE_DESCEND_MAX_DURATION = 20.seconds
+private const val DIVE_ASCEND_START_HORIZONTAL_DISTANCE = 12.0
+/** The dragon aims above the player, so that it flies through them. */
+private const val DIVE_ASCEND_HEIGHT_OFFSET = 6.0
+private const val DIVE_ASCEND_STOP_HEIGHT_DIFFERENCE = 2.0
+/** In blocks per tick. */
+private const val DIVE_ASCEND_SPEED = 1.2
+/** How quickly the dragon changes from its previous motion to flying upwards, from 0 to 1. */
+private const val DIVE_ASCEND_STEERING = 0.2
 
 private const val BREATH_OVER_PLAYER_HEIGHT = 12.0
 private const val BREATH_START_HEIGHT_DIFFERENCE = 6.0
@@ -86,7 +99,7 @@ class DragonController(
     private val actions = WeightedList<() -> DragonState?>().apply {
         val maxTicks = MAX_ATTACK_DURATION.inWholeTicks
 
-        add({ findAttackTarget()?.let { DragonState.DivePlayer(it, maxTicks) } }, ACTION_DIVE_CHANCE)
+        add({ findAttackTarget()?.let { dive(it, maxTicks) } }, ACTION_DIVE_CHANCE)
         add({ findAttackTarget()?.let { DragonState.BreathApproach(it, maxTicks) } }, ACTION_BREATH_CHANCE)
         add({ findAttackTarget()?.let { DragonState.FireballAttack(it, maxTicks) } }, ATTACK_FIREBALL_CHANCE)
         add({ findDestroyTarget()?.let { DragonState.DestroyMap(it, maxTicks) } }, ACTION_DESTROY_CHANCE)
@@ -138,9 +151,21 @@ class DragonController(
         for (dragon in dragons) {
             dragon.state = nextState(dragon)
             dragon.entity.asManaged().`ap2$setFlyTarget`(flyTarget(dragon))
+
+            (dragon.state as? DragonState.AscendToPlayer)?.let { steerDirectly(dragon.entity, it.aim) }
         }
 
         dragons.forEach { destroyBlocks(it) }
+    }
+
+    /**
+     * Vanilla dragons always fly forward and can only climb in a spiral.
+     * To fly straight up, the motion has to be directed at the target manually.
+     */
+    private fun steerDirectly(dragon: EnderDragon, aim: Vec3) {
+        val motion = aim.subtract(dragon.position()).normalize().scale(DIVE_ASCEND_SPEED)
+
+        dragon.deltaMovement = dragon.deltaMovement.lerp(motion, DIVE_ASCEND_STEERING)
     }
 
     private fun finishDying(dragon: EnderDragon) {
@@ -179,13 +204,30 @@ class DragonController(
             is DragonState.DivePlayer -> {
                 val pos = dragon.entity.position()
 
-                if (state.lockedAim == null && pos.closerThan(state.target.position(), DIVE_COMMIT_DISTANCE)) {
-                    state.commit()
-                }
+                state.commitIfClose(pos)
 
                 val done = --state.remainingTicks <= 0
                         || !isAttackable(state.target)
                         || pos.closerThan(state.aim, DIVE_STOP_DISTANCE)
+
+                if (done) circle() else state
+            }
+
+            is DragonState.DescendBelowPlayer -> when {
+                --state.remainingTicks <= 0 || !isAttackable(state.target) -> circle()
+                canStartAscending(dragon.entity, state.target) ->
+                    DragonState.AscendToPlayer(state.target, MAX_ATTACK_DURATION.inWholeTicks)
+                else -> state
+            }
+
+            is DragonState.AscendToPlayer -> {
+                val pos = dragon.entity.position()
+
+                state.commitIfClose(pos)
+
+                val done = --state.remainingTicks <= 0
+                        || !isAttackable(state.target)
+                        || state.aim.y - pos.y <= DIVE_ASCEND_STOP_HEIGHT_DIFFERENCE
 
                 if (done) circle() else state
             }
@@ -214,6 +256,31 @@ class DragonController(
                 if (done) circle() else state
             }
         }
+    }
+
+    private fun dive(target: ServerPlayer, maxTicks: Long): DragonState =
+        if (random.nextFloat() < DIVE_ASCEND_CHANCE) {
+            DragonState.DescendBelowPlayer(target, DIVE_DESCEND_MAX_DURATION.inWholeTicks, clockwise = random.nextBoolean())
+        } else {
+            DragonState.DivePlayer(target, maxTicks)
+        }
+
+    private fun isBelow(dragon: EnderDragon, target: ServerPlayer): Boolean =
+        target.y - dragon.y >= DIVE_ASCEND_DEPTH_BELOW_PLAYER - DIVE_ASCEND_DEPTH_TOLERANCE
+
+    private fun canStartAscending(dragon: EnderDragon, target: ServerPlayer): Boolean =
+        isBelow(dragon, target)
+                && target.position().subtract(dragon.position()).horizontalDistance() < DIVE_ASCEND_START_HORIZONTAL_DISTANCE
+
+    /** Follows the circle downwards around the map, then flies underneath the target. */
+    private fun descendTarget(dragon: EnderDragon, state: DragonState.DescendBelowPlayer): Vec3 {
+        val below = state.target.position().subtract(0.0, DIVE_ASCEND_DEPTH_BELOW_PLAYER, 0.0)
+
+        if (isBelow(dragon, state.target)) return below
+
+        val onCircle = orbit.nextTarget(dragon.position(), state.clockwise, 0.0)
+
+        return Vec3(onCircle.x, below.y, onCircle.z)
     }
 
     /** @return Whether the fireball is charged and the dragon is facing the target, so that it can be shot. */
@@ -304,7 +371,8 @@ class DragonController(
         return when (val state = dragon.state) {
             is DragonState.Attracted -> attractors.minBy { it.position().distanceToSqr(pos) }.position()
             is DragonState.Circling -> orbit.nextTarget(pos, state.clockwise, state.altitudeOffset)
-            is DragonState.DivePlayer -> state.aim
+            is DragonState.Strike -> state.aim
+            is DragonState.DescendBelowPlayer -> descendTarget(dragon.entity, state)
             is DragonState.BreathApproach -> state.target.position().add(0.0, BREATH_OVER_PLAYER_HEIGHT, 0.0)
             is DragonState.Breathing -> state.impact
                 .add(state.direction.scale(BREATH_DRAGON_TRAVEL_OVERSHOOT))
@@ -372,17 +440,36 @@ class DragonController(
             val target: ServerPlayer
         }
 
-        class DivePlayer(override val target: ServerPlayer, var remainingTicks: Long) : Targeting {
-            var lockedAim: Vec3? = null
-                private set
+        /** Flies at the target, but stops tracking them when close, so that they can dodge. */
+        sealed class Strike(
+            override val target: ServerPlayer,
+            var remainingTicks: Long,
+            private val heightOffset: Double,
+        ) : Targeting {
+            private var lockedAim: Vec3? = null
 
-            val aim: Vec3 get() = lockedAim ?: target.position().add(0.0, DIVE_HEIGHT_OFFSET, 0.0)
+            val aim: Vec3 get() = lockedAim ?: target.position().add(0.0, heightOffset, 0.0)
 
-            fun commit() {
-                lockedAim = target.position().add(0.0, DIVE_HEIGHT_OFFSET, 0.0)
+            fun commitIfClose(pos: Vec3) {
+                if (lockedAim != null || !pos.closerThan(target.position(), DIVE_COMMIT_DISTANCE)) return
+
+                lockedAim = aim
                 remainingTicks = minOf(remainingTicks, DIVE_COMMIT_MAX_DURATION.inWholeTicks)
             }
         }
+
+        class DivePlayer(target: ServerPlayer, remainingTicks: Long) :
+            Strike(target, remainingTicks, DIVE_HEIGHT_OFFSET)
+
+        /** Variation of the dive, which first descends far below the target to then attack them from below. */
+        class DescendBelowPlayer(
+            override val target: ServerPlayer,
+            var remainingTicks: Long,
+            val clockwise: Boolean,
+        ) : Targeting
+
+        class AscendToPlayer(target: ServerPlayer, remainingTicks: Long) :
+            Strike(target, remainingTicks, DIVE_ASCEND_HEIGHT_OFFSET)
 
         class BreathApproach(override val target: ServerPlayer, var remainingTicks: Long) : Targeting
 
