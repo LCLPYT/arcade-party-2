@@ -41,7 +41,13 @@ class DragonsInstance(
         PositionRotation(0.0, 0.0, 0.0, 0f, 0f)
     }
 
-    val dragonController = DragonController(level, random, DragonOrbit.of(schema.mapBounds, dragonSpawn), players())
+    val dragonController = DragonController(
+        level,
+        random,
+        DragonOrbit.of(schema.mapBounds, dragonSpawn),
+        players(),
+        schema.mapBounds,
+    )
 
     override fun prepare() {
         setupKits()

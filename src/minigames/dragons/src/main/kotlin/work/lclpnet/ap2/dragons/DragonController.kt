@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.dragons
 
+import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.EntityTypes
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.core.type.ApEnderDragon
 import work.lclpnet.ap2.ext.inWholeTicks
 import work.lclpnet.ap2.game.player.Participants
+import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.WeightedList
 import work.lclpnet.kibu.hook.util.PositionRotation
 import java.util.Random
@@ -51,30 +53,36 @@ private const val FIREBALL_MAX_DISTANCE = 64.0
 private const val FIREBALL_CHARGE_TICKS = 5
 private const val FIREBALL_MAX_ANGLE_DEGREES = 10.0
 
+private const val DESTROY_STOP_DISTANCE = 6.0
+/** How many random positions to try, as most of the map bounds can be air. */
+private const val DESTROY_POSITION_ATTEMPTS = 1000
+
 private const val CIRCLING_MAX_ALTITUDE_OFFSET = 8.0
 
-private const val ATTACK_CHANCE_DIVE = 0.85f
-
-private const val ATTACK_CHANCE_BREATH = 0.1f
-
-private const val ATTACK_CHANCE_FIREBALL = 0.05f
+private const val ACTION_DIVE_CHANCE = 0.65f
+private const val ACTION_BREATH_CHANCE = 0.1f
+private const val ATTACK_FIREBALL_CHANCE = 0.05f
+private const val ACTION_DESTROY_CHANCE = 0.2f
 
 class DragonController(
     private val level: ServerLevel,
     private val random: Random,
     private val orbit: DragonOrbit,
     private val participants: Participants,
+    private val mapBounds: BlockBox?,
 ) {
     private val breath = DragonBreath(level, random)
     private val dragons = mutableListOf<ManagedDragon>()
     private val attractors = mutableListOf<Attractor>()
 
-    private val attacks = WeightedList<(ServerPlayer) -> DragonState>().apply {
+    /** Actions to choose from after circling. They return null if they are currently not possible. */
+    private val actions = WeightedList<() -> DragonState?>().apply {
         val maxTicks = MAX_ATTACK_DURATION.inWholeTicks
 
-        add({ DragonState.DivePlayer(it, maxTicks) }, ATTACK_CHANCE_DIVE)
-        add({ DragonState.BreathApproach(it, maxTicks) }, ATTACK_CHANCE_BREATH)
-        add({ DragonState.FireballAttack(it, maxTicks) }, ATTACK_CHANCE_FIREBALL)
+        add({ findAttackTarget()?.let { DragonState.DivePlayer(it, maxTicks) } }, ACTION_DIVE_CHANCE)
+        add({ findAttackTarget()?.let { DragonState.BreathApproach(it, maxTicks) } }, ACTION_BREATH_CHANCE)
+        add({ findAttackTarget()?.let { DragonState.FireballAttack(it, maxTicks) } }, ATTACK_FIREBALL_CHANCE)
+        add({ findDestroyTarget()?.let { DragonState.DestroyMap(it, maxTicks) } }, ACTION_DESTROY_CHANCE)
     }
 
     fun spawnDragon(spawn: PositionRotation) {
@@ -128,9 +136,7 @@ class DragonController(
             is DragonState.Circling -> {
                 if (--state.remainingTicks > 0) return state
 
-                val target = findAttackTarget() ?: return circle()
-
-                attacks.getRandomElement(random)?.invoke(target) ?: circle()
+                actions.getRandomElement(random)?.invoke() ?: circle()
             }
 
             is DragonState.DivePlayer -> {
@@ -162,6 +168,13 @@ class DragonController(
                     circle()
                 }
                 else -> state
+            }
+
+            is DragonState.DestroyMap -> {
+                val done = --state.remainingTicks <= 0
+                        || dragon.entity.position().closerThan(state.position, DESTROY_STOP_DISTANCE)
+
+                if (done) circle() else state
             }
         }
     }
@@ -260,6 +273,7 @@ class DragonController(
                 .add(state.direction.scale(BREATH_DRAGON_TRAVEL_OVERSHOOT))
                 .add(0.0, BREATH_OVER_PLAYER_HEIGHT, 0.0)
             is DragonState.FireballAttack -> state.target.position().add(0.0, FIREBALL_OVER_PLAYER_HEIGHT, 0.0)
+            is DragonState.DestroyMap -> state.position
         }
     }
 
@@ -282,6 +296,21 @@ class DragonController(
         return candidates.filter { it !in attacked }
             .ifEmpty { candidates }
             .randomOrNull(random.asKotlinRandom())
+    }
+
+    private fun findDestroyTarget(): Vec3? {
+        val bounds = mapBounds ?: return null
+        val pos = BlockPos.MutableBlockPos()
+
+        repeat(DESTROY_POSITION_ATTEMPTS) {
+            bounds.randomBlockPos(pos, random)
+
+            if (level.isLoaded(pos) && !level.getBlockState(pos).isAir) {
+                return Vec3.atCenterOf(pos)
+            }
+        }
+
+        return null
     }
 
     private fun isAttackable(player: ServerPlayer): Boolean =
@@ -331,6 +360,8 @@ class DragonController(
         class FireballAttack(override val target: ServerPlayer, var remainingTicks: Long) : Targeting {
             var charge = 0
         }
+
+        class DestroyMap(val position: Vec3, var remainingTicks: Long) : DragonState
 
         data object Attracted : DragonState
     }
