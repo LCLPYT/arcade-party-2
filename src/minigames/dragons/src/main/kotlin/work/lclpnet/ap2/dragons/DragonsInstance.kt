@@ -30,13 +30,6 @@ class DragonsInstance(
     val random = Random()
     val playerColors = gameHandle.colorPreferences.assign(players(), random)
 
-    val kitHandler = KitHandler.create(gameHandle, level) { kitHandle ->
-        listOf(
-            DragonLeapKit(kitHandle) { player -> playerColors[player.uuid] },
-            FlasherKit(kitHandle),
-        )
-    }
-
     private val dragonSpawn: PositionRotation = schema.dragonsSpawn ?: run {
         logger.error("No dragon spawn defined in map schema")
         PositionRotation(0.0, 0.0, 0.0, 0f, 0f)
@@ -50,10 +43,18 @@ class DragonsInstance(
         schema.mapBounds,
     )
 
+    val kitHandler = KitHandler.create(gameHandle, level) { kitHandle ->
+        listOf(
+            DragonLeapKit(kitHandle) { player -> playerColors[player.uuid] },
+            FlasherKit(kitHandle, dragonController),
+        )
+    }
+
     override fun prepare() {
         setupKits()
         useSmoothDeath()
         useOldCombat()
+        eliminateBelowCriticalHeight()
 
         useGameRules {
             set(GameRules.MOB_GRIEFING, true)

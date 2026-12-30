@@ -1,4 +1,7 @@
 {
   "name": "Dragons",
-  "description": "Survive as long as possible on a small island being swarmed by Ender Dragons."
+  "description": "Survive as long as possible on a small island being swarmed by Ender Dragons.",
+  "kit.flasher": "Flasher",
+  "kit.flasher.description": "Throw flashing emeralds that attracts dragons for a short time.",
+  "kit.flasher.hint": "Use to throw a flashing emerald in the direction you are looking in. The emerald will attract dragons."
 }

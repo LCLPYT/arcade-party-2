@@ -1,4 +1,7 @@
 {
   "name": "Drachen",
-  "description": "Überlebe so lange wie möglich auf einer Insel die von Drachen angegriffen wird."
+  "description": "Überlebe so lange wie möglich auf einer Insel die von Drachen angegriffen wird.",
+  "kit.flasher": "Knaller",
+  "kit.flasher.description": "Wirf knallende Smaragde, die Drachen kurzzeit anziehen.",
+  "kit.flasher.hint": "Einsetzen, um einen Smaragd in deine Blickrichtung zu werfen. Der Smaragd wird Drachen anziehen."
 }

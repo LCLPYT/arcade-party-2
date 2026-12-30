@@ -8,7 +8,6 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
 import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball
 import net.minecraft.world.level.ClipContext
-import net.minecraft.world.level.block.AirBlock
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.LevelEvent
 import net.minecraft.world.phys.HitResult
@@ -20,11 +19,10 @@ import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.WeightedList
 import work.lclpnet.kibu.hook.util.PositionRotation
-import java.util.Random
+import java.util.*
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.asKotlinRandom
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private val MIN_CIRCLE_DURATION = 5.seconds
@@ -106,15 +104,15 @@ class DragonController(
     }
 
     /**
-     * Makes all dragons abort what they are doing and fly to the given position, until the duration has elapsed.
+     * Makes all dragons abort what they are doing and fly to the given position
      * If there are multiple attract positions at the same time, each dragon flies to the closest one.
      */
-    fun attract(position: Vec3, duration: Duration) {
-        val ticks = duration.inWholeTicks
+    fun addAttractor(attractor: Attractor) {
+        attractors.add(attractor)
+    }
 
-        if (ticks > 0) {
-            attractors.add(Attractor(position, ticks))
-        }
+    fun removeAttractor(attractor: Attractor) {
+        attractors.remove(attractor)
     }
 
     fun tick() {
@@ -124,8 +122,6 @@ class DragonController(
             dragon.state = nextState(dragon)
             dragon.entity.asManaged().`ap2$setFlyTarget`(flyTarget(dragon))
         }
-
-        attractors.removeIf { --it.remainingTicks <= 0 }
 
         dragons.forEach { destroyBlocks(it) }
     }
@@ -283,7 +279,7 @@ class DragonController(
         val pos = dragon.entity.position()
 
         return when (val state = dragon.state) {
-            is DragonState.Attracted -> attractors.minBy { it.position.distanceToSqr(pos) }.position
+            is DragonState.Attracted -> attractors.minBy { it.position().distanceToSqr(pos) }.position()
             is DragonState.Circling -> orbit.nextTarget(pos, state.clockwise, state.altitudeOffset)
             is DragonState.DivePlayer -> state.aim
             is DragonState.BreathApproach -> state.target.position().add(0.0, BREATH_OVER_PLAYER_HEIGHT, 0.0)
@@ -341,7 +337,9 @@ class DragonController(
 
     private class ManagedDragon(val entity: EnderDragon, var state: DragonState)
 
-    private class Attractor(val position: Vec3, var remainingTicks: Long)
+    fun interface Attractor {
+        fun position(): Vec3
+    }
 
     private sealed interface DragonState {
         class Circling(var remainingTicks: Long, val clockwise: Boolean, val altitudeOffset: Double) : DragonState
