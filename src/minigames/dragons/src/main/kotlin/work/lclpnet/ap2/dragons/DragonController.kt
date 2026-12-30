@@ -19,10 +19,18 @@ private val MIN_CIRCLE_DURATION = 5.seconds
 private val MAX_CIRCLE_DURATION = 10.seconds
 private val MAX_ATTACK_DURATION = 10.seconds
 
-/** The head is about 6.5 blocks in front of the dragon position, so it has reached the player at this distance. */
-private const val ATTACK_REACH = 6.0
+private const val ATTACK_STOP_DISTANCE = 10.0
 
-private const val MAX_ALTITUDE_OFFSET = 8.0
+/** Vanilla dragons hit everything within 4 blocks around their wings. */
+private const val ATTACK_RANGE_SCALE = 0.25
+
+/** Distance at which the dragon stops tracking the player and dives at their last position, so they can dodge. */
+private const val ATTACK_COMMIT_DISTANCE = 24.0
+
+/** Prevents the dragon from circling around the locked position if it can't turn quickly enough to reach it. */
+private val ATTACK_COMMIT_MAX_DURATION = 2.seconds
+
+private const val CIRCLING_MAX_ALTITUDE_OFFSET = 8.0
 
 class DragonController(
     private val level: ServerLevel,
@@ -41,6 +49,7 @@ class DragonController(
         dragon.yRot = spawn.yaw + 180f  // dragons fly backwards relative to their yaw
 
         dragon.asManaged().`ap2$setManuallyManaged`()
+        dragon.asManaged().`ap2$setAttackRangeScale`(ATTACK_RANGE_SCALE)
 
         // the default hovering phase counts as sitting, which disables wing damage
         dragon.phaseManager.setPhase(EnderDragonPhase.HOLDING_PATTERN)
@@ -89,9 +98,15 @@ class DragonController(
             }
 
             is DragonState.Attacking -> {
+                val pos = dragon.entity.position()
+
+                if (state.lockedAim == null && pos.closerThan(state.target.position(), ATTACK_COMMIT_DISTANCE)) {
+                    state.commit()
+                }
+
                 val done = --state.remainingTicks <= 0
                         || !isAttackable(state.target)
-                        || dragon.entity.position().closerThan(state.target.position(), ATTACK_REACH)
+                        || pos.closerThan(state.aim, ATTACK_STOP_DISTANCE)
 
                 if (done) circle() else state
             }
@@ -104,7 +119,7 @@ class DragonController(
         return when (val state = dragon.state) {
             is DragonState.Attracted -> attractors.minBy { it.position.distanceToSqr(pos) }.position
             is DragonState.Circling -> orbit.nextTarget(pos, state.clockwise, state.altitudeOffset)
-            is DragonState.Attacking -> state.target.position()
+            is DragonState.Attacking -> state.aim
         }
     }
 
@@ -115,7 +130,7 @@ class DragonController(
         return DragonState.Circling(
             remainingTicks = random.nextLong(min, max + 1),
             clockwise = random.nextBoolean(),
-            altitudeOffset = random.nextDouble() * MAX_ALTITUDE_OFFSET,
+            altitudeOffset = 2 * random.nextDouble() * CIRCLING_MAX_ALTITUDE_OFFSET - CIRCLING_MAX_ALTITUDE_OFFSET,
         )
     }
 
@@ -124,7 +139,9 @@ class DragonController(
         val candidates = participants.filter(::isAttackable)
         val attacked = dragons.mapNotNull { (it.state as? DragonState.Attacking)?.target }.toSet()
 
-        return candidates.filter { it !in attacked }.ifEmpty { candidates }.randomOrNull(random.asKotlinRandom())
+        return candidates.filter { it !in attacked }
+            .ifEmpty { candidates }
+            .randomOrNull(random.asKotlinRandom())
     }
 
     private fun isAttackable(player: ServerPlayer): Boolean =
@@ -141,7 +158,18 @@ class DragonController(
 
     private sealed interface DragonState {
         class Circling(var remainingTicks: Long, val clockwise: Boolean, val altitudeOffset: Double) : DragonState
-        class Attacking(val target: ServerPlayer, var remainingTicks: Long) : DragonState
+        class Attacking(val target: ServerPlayer, var remainingTicks: Long) : DragonState {
+            var lockedAim: Vec3? = null
+                private set
+
+            val aim: Vec3 get() = lockedAim ?: target.position()
+
+            fun commit() {
+                lockedAim = target.position()
+                remainingTicks = minOf(remainingTicks, ATTACK_COMMIT_MAX_DURATION.inWholeTicks)
+            }
+        }
+
         data object Attracted : DragonState
     }
 }
