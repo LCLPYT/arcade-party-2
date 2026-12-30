@@ -5,7 +5,7 @@
   "kit.flasher.description": "Throw flashing emeralds that attracts dragons for a short time.",
   "kit.flasher.hint": "Use to throw a flashing emerald in the direction you are looking in. The emerald will attract dragons.",
   "kit.ninja": "Ninja",
-  "kit.ninja.description": "Class with weak armor but high agility. Become invisible for 20s with your potion. +10% movement speed",
+  "kit.ninja.description": "Class with weak armor but high agility. Become invisible for 20s with your potion. Ninjas always heal. +10% movement speed",
   "kit.ninja.hint": "Use to vanish for 20 seconds. Meanwhile, dragons can't target you and you run faster and jump higher.",
   "kit.tank": "Tank",
   "kit.tank.description": "Class with strong armor but no extraordinary power. -10% movement speed",

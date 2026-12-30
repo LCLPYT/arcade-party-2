@@ -10,6 +10,7 @@ import work.lclpnet.ap2.ext.*
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.EliminationGameInstance
 import work.lclpnet.ap2.game.kit.KitHandler
+import work.lclpnet.ap2.game.kit.hasKitEquipped
 import work.lclpnet.ap2.game.util.GameStartSequence
 import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.useProtector
@@ -158,7 +159,9 @@ class DragonsInstance(
                 entity is EnderDragon
             }
 
-            ProtectionTypes.HUNGER.allow(this)
+            ProtectionTypes.HUNGER.allow(this) { player ->
+                player !is ServerPlayer || !kitHandler.manager.hasKitEquipped<NinjaKit>(player)
+            }
         }
     }
 
