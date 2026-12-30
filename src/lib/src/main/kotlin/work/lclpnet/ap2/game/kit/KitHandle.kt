@@ -63,7 +63,7 @@ interface KitHandle {
         )
 
         val descriptionPath = if (forIcon) "description" else "hint"
-        val descriptionKey = "game.${gameId.namespace}.${gameId.path}.kit.${kit.id()}.$descriptionPath"
+        val descriptionKey = "kit.${kit.id()}.$descriptionPath"
 
         if (!translations.translator.hasTranslation(translations.getLanguage(player), descriptionKey)) return
 

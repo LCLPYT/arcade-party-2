@@ -83,11 +83,34 @@ class ShadowDemonKit(
             return
         }
 
-        OptionPrompt.open(player, title, options) { option ->
-            createOptionIcon(player, option, option.uuid == current)
-        }.thenAccept { choice ->
-            choice.ifPresent { chooseShadow(player, it) }
+        val choices = buildList {
+            if (current != null) add(ShadowChoice.Remove)
+
+            options.mapTo(this) { ShadowChoice.Select(it) }
         }
+
+        OptionPrompt.open(player, title, choices) { choice: ShadowChoice ->
+            when (choice) {
+                is ShadowChoice.Remove -> createRemoveIcon(player)
+                is ShadowChoice.Select -> createOptionIcon(player, choice.shadow, choice.shadow.uuid == current)
+            }
+        }.thenAccept { result ->
+            result.ifPresent { choice ->
+                when (choice) {
+                    is ShadowChoice.Remove -> removeShadow(player)
+                    is ShadowChoice.Select -> chooseShadow(player, choice.shadow)
+                }
+            }
+        }
+    }
+
+    private fun createRemoveIcon(viewer: ServerPlayer): ItemStack {
+        val stack = ItemStack(Items.BARRIER)
+
+        stack.set(DataComponents.CUSTOM_NAME, handle.translations.translateText(viewer, "shadow_demon.remove")
+            .withStyle { it.withColor(ChatFormatting.RED).withItalic(false) })
+
+        return stack
     }
 
     private fun createOptionIcon(viewer: ServerPlayer, option: ServerPlayer, selected: Boolean): ItemStack {
@@ -121,6 +144,19 @@ class ShadowDemonKit(
             .sendTo(player)
 
         player.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.UI, 0.7f, 2f)
+    }
+
+    private fun removeShadow(player: ServerPlayer) {
+        // the state could have changed while the prompt was open
+        if (!handle.mayUseItems(player) || links.shadowOf(player.uuid) == null) return
+
+        links.unlink(player.uuid)
+
+        handle.translations.translateText("shadow_demon.removed")
+            .withStyle(ChatFormatting.YELLOW)
+            .sendTo(player)
+
+        player.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.UI, 0.7f, 1f)
     }
 
     /**
@@ -202,6 +238,11 @@ class ShadowDemonKit(
             0.6f,
             1.4f
         )
+    }
+
+    private sealed interface ShadowChoice {
+        data object Remove : ShadowChoice
+        data class Select(val shadow: ServerPlayer) : ShadowChoice
     }
 
     companion object {

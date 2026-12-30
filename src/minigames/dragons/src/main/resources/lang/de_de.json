@@ -19,6 +19,8 @@
   "shadow_demon.choose": "Wähle deinen Schatten",
   "shadow_demon.current": "Aktueller Schatten",
   "shadow_demon.chosen": "Dein Schatten ist nun %s.",
+  "shadow_demon.remove": "Schatten entfernen",
+  "shadow_demon.removed": "Du hast keinen Schatten mehr.",
   "shadow_demon.transferred": "Du bist dem Tod entkommen, aber dein Schatten ist fort...",
   "shadow_demon.lost": "Dein Schatten hat das Spiel verlassen. Wähle einen neuen.",
   "shadow_demon.died_with_shadow": "%s ist an seinem Schatten %s gestorben",

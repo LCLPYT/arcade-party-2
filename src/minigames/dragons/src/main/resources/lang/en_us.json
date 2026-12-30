@@ -19,6 +19,8 @@
   "shadow_demon.choose": "Choose your shadow",
   "shadow_demon.current": "Current shadow",
   "shadow_demon.chosen": "%s is your shadow now.",
+  "shadow_demon.remove": "Remove shadow",
+  "shadow_demon.removed": "You no longer have a shadow.",
   "shadow_demon.transferred": "You escaped death but your shadow is gone...",
   "shadow_demon.lost": "Your shadow has left the game. Choose a new one.",
   "shadow_demon.died_with_shadow": "%s died by their shadow %s",

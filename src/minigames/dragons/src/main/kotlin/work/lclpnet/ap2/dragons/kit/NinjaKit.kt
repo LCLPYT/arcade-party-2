@@ -75,7 +75,7 @@ class NinjaKit(
 
         vanishManager.vanish(player)
         player.addVanishSpeed(VANISH_SPEED_BOOST)
-        player.addEffect(MobEffectInstance(MobEffects.JUMP_BOOST, ticks.toInt(), 0, false, false, true))
+        player.addEffect(MobEffectInstance(MobEffects.JUMP_BOOST, ticks.toInt(), 3, false, false, true))
 
         val server = level.server
         val uuid = player.uuid
