@@ -55,6 +55,8 @@ class DragonBreath(
         val mouth = Vec3(head.x, head.getY(0.5), head.z)
         val particle = PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1f)
 
+        dragon.level().playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1f, 1.7f)
+
         repeat(PARTICLES_PER_TICK) {
             val angle = random.nextDouble() * 2 * PI
             val distance = sqrt(random.nextDouble()) * radius
