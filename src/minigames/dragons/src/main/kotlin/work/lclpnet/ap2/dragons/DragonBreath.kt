@@ -24,7 +24,6 @@ const val BREATH_TRAVEL_TICKS = 12
 private const val PARTICLE_FRICTION = 0.96
 private const val PARTICLES_PER_TICK = 12
 private const val MOUTH_SPREAD = 0.5
-private const val CLOUD_RADIUS = 5f
 private val CLOUD_DURATION = 5.seconds
 private const val CLOUD_POTION_SCALE = 0.25f
 
@@ -32,6 +31,17 @@ class DragonBreath(
     private val level: ServerLevel,
     private val random: Random,
 ) {
+    private val pendingClouds = mutableListOf<PendingCloud>()
+
+    /** Spawns the scheduled clouds, once the breath had time to reach the ground. */
+    fun tick() {
+        pendingClouds.removeIf { cloud ->
+            if (--cloud.remainingTicks > 0) return@removeIf false
+
+            spawnCloud(cloud)
+            true
+        }
+    }
 
     fun playSound(dragon: EnderDragon) {
         val pitch = 0.8f + random.nextFloat() * 0.3f
@@ -39,15 +49,15 @@ class DragonBreath(
         level.playSound(null, dragon.x, dragon.y, dragon.z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 2.5f, pitch)
     }
 
-    /** Emits one tick of breath from the mouth of the dragon, which spreads over the area of the cloud. */
-    fun spray(dragon: EnderDragon, impact: Vec3) {
+    /** Emits one tick of breath from the mouth of the dragon, which spreads over the given radius around the impact. */
+    fun spray(dragon: EnderDragon, impact: Vec3, radius: Float) {
         val head = dragon.head
         val mouth = Vec3(head.x, head.getY(0.5), head.z)
         val particle = PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1f)
 
         repeat(PARTICLES_PER_TICK) {
             val angle = random.nextDouble() * 2 * PI
-            val distance = sqrt(random.nextDouble()) * CLOUD_RADIUS
+            val distance = sqrt(random.nextDouble()) * radius
 
             val velocity = breathVelocity(
                 mouth,
@@ -66,11 +76,17 @@ class DragonBreath(
         }
     }
 
-    fun spawnDragonBreathCloud(dragon: EnderDragon, impact: Vec3) {
+    /** Creates a damaging cloud when breath that is sprayed now arrives, so that it never comes without a warning. */
+    fun scheduleCloud(dragon: EnderDragon, impact: Vec3, radius: Float) {
+        pendingClouds.add(PendingCloud(dragon, impact, radius, BREATH_TRAVEL_TICKS))
+    }
+
+    private fun spawnCloud(pending: PendingCloud) {
+        val impact = pending.impact
         val cloud = AreaEffectCloud(level, impact.x, impact.y, impact.z)
 
-        cloud.owner = dragon
-        cloud.radius = CLOUD_RADIUS
+        cloud.owner = pending.dragon
+        cloud.radius = pending.radius
         cloud.duration = CLOUD_DURATION.inWholeTicks.toInt()
         cloud.waitTime = 0
         cloud.setCustomParticle(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1f))
@@ -79,6 +95,13 @@ class DragonBreath(
 
         level.addFreshEntity(cloud)
     }
+
+    private class PendingCloud(
+        val dragon: EnderDragon,
+        val impact: Vec3,
+        val radius: Float,
+        var remainingTicks: Int,
+    )
 }
 
 /**

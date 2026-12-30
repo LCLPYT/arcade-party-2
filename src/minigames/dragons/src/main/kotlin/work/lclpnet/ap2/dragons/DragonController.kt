@@ -3,6 +3,7 @@ package work.lclpnet.ap2.dragons
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon
@@ -41,8 +42,6 @@ private const val DIVE_COMMIT_DISTANCE = 24.0
 private val DIVE_COMMIT_MAX_DURATION = 2.seconds
 private const val DIVE_HEIGHT_OFFSET = -2.0
 
-/** Chance that a dive is replaced by an attack from below. */
-private const val DIVE_ASCEND_CHANCE = 0.1f
 private const val DIVE_ASCEND_DEPTH_BELOW_PLAYER = 50.0
 private const val DIVE_ASCEND_DEPTH_TOLERANCE = 8.0
 private val DIVE_DESCEND_MAX_DURATION = 20.seconds
@@ -55,12 +54,37 @@ private const val DIVE_ASCEND_SPEED = 1.2
 /** How quickly the dragon changes from its previous motion to flying upwards, from 0 to 1. */
 private const val DIVE_ASCEND_STEERING = 0.2
 
-private const val BREATH_OVER_PLAYER_HEIGHT = 12.0
-private const val BREATH_START_HEIGHT_DIFFERENCE = 6.0
-private const val BREATH_START_HORIZONTAL_DISTANCE = 20.0
-/** How far behind the player the dragon aims while breathing, so that it flies past them in a straight line. */
-private const val BREATH_DRAGON_TRAVEL_OVERSHOOT = 40.0
-private val BREATH_MAX_DURATION = 2.seconds
+/** Approaching can take longer than other attacks, as the dragon may have to fly another run-up. */
+private val BREATH_APPROACH_MAX_DURATION = 20.seconds
+/** How much the height above the player may differ from the desired height, when starting to breathe. */
+private const val BREATH_HEIGHT_TOLERANCE = 6.0
+private const val BREATH_MAX_ANGLE_DEGREES = 10.0
+/** If the dragon can't start breathing when it reaches the player, it flies away this far before trying again. */
+private const val BREATH_RUN_UP_DISTANCE = 40.0
+/** How far ahead the dragon aims when flying in a straight line. */
+private const val STRAIGHT_FLIGHT_LEAD = 40.0
+
+private const val BREATH_LINE_HEIGHT = 12.0
+/** Distance from the player at which the line of breath starts. It continues equally far behind them. */
+private const val BREATH_LINE_START_DISTANCE = 15.0
+private const val BREATH_LINE_LENGTH = 2 * BREATH_LINE_START_DISTANCE
+private const val BREATH_LINE_CLOUD_SPACING = 5.0
+private const val BREATH_LINE_CLOUD_RADIUS = 3.5f
+private val BREATH_LINE_MAX_DURATION = 3.seconds
+
+private const val REAR_UP_APPROACH_HEIGHT = 8.0
+private const val REAR_UP_START_DISTANCE = 18.0
+/** Horizontal distance from the player at which the dragon hovers while breathing. */
+private const val REAR_UP_HOVER_DISTANCE = 18.0
+private const val REAR_UP_CLIMB_HEIGHT = 14.0
+/** In blocks per tick. The client tilts the body by 50 degrees per block, so this makes the dragon almost upright. */
+private const val REAR_UP_CLIMB_SPEED = 1.9
+private const val REAR_UP_STEERING = 0.3
+private const val REAR_UP_STOP_HEIGHT_DIFFERENCE = 2.0
+private val REAR_UP_CLIMB_MAX_DURATION = 1.seconds
+private val REAR_UP_BREATH_DURATION = 2.seconds
+private const val REAR_UP_CLOUD_RADIUS = 5f
+
 /** How far below the player to search for ground on which the breath can land. */
 private const val BREATH_GROUND_SEARCH_DISTANCE = 24.0
 
@@ -76,8 +100,10 @@ private const val DESTROY_POSITION_ATTEMPTS = 1000
 
 private const val CIRCLING_MAX_ALTITUDE_OFFSET = 8.0
 
-private const val ACTION_DIVE_CHANCE = 0.65f
-private const val ACTION_BREATH_CHANCE = 0.1f
+private const val ACTION_DIVE_CHANCE = 0.63f
+private const val ACTION_DIVE_ASCEND_CHANCE = 0.02f
+private const val ACTION_BREATH_LINE_CHANCE = 0.05f
+private const val ACTION_BREATH_REAR_UP_CHANCE = 0.05f
 private const val ATTACK_FIREBALL_CHANCE = 0.05f
 private const val ACTION_DESTROY_CHANCE = 0.2f
 
@@ -98,9 +124,16 @@ class DragonController(
     /** Actions to choose from after circling */
     private val actions = WeightedList<() -> DragonState?>().apply {
         val maxTicks = MAX_ATTACK_DURATION.inWholeTicks
+        val breathTicks = BREATH_APPROACH_MAX_DURATION.inWholeTicks
 
-        add({ findAttackTarget()?.let { dive(it, maxTicks) } }, ACTION_DIVE_CHANCE)
-        add({ findAttackTarget()?.let { DragonState.BreathApproach(it, maxTicks) } }, ACTION_BREATH_CHANCE)
+        add({ findAttackTarget()?.let { DragonState.DivePlayer(it, maxTicks) } }, ACTION_DIVE_CHANCE)
+        add({ findAttackTarget()?.let { DragonState.DescendBelowPlayer(
+            it,
+            DIVE_DESCEND_MAX_DURATION.inWholeTicks,
+            clockwise = random.nextBoolean()
+        ) } }, ACTION_DIVE_ASCEND_CHANCE)
+        add({ findAttackTarget()?.let { DragonState.BreathLineApproach(it, breathTicks) } }, ACTION_BREATH_LINE_CHANCE)
+        add({ findAttackTarget()?.let { DragonState.RearUpApproach(it, breathTicks) } }, ACTION_BREATH_REAR_UP_CHANCE)
         add({ findAttackTarget()?.let { DragonState.FireballAttack(it, maxTicks) } }, ATTACK_FIREBALL_CHANCE)
         add({ findDestroyTarget()?.let { DragonState.DestroyMap(it, maxTicks) } }, ACTION_DESTROY_CHANCE)
     }
@@ -152,20 +185,44 @@ class DragonController(
             dragon.state = nextState(dragon)
             dragon.entity.asManaged().`ap2$setFlyTarget`(flyTarget(dragon))
 
-            (dragon.state as? DragonState.AscendToPlayer)?.let { steerDirectly(dragon.entity, it.aim) }
+            steerDirectly(dragon)
+            updatePose(dragon)
         }
+
+        breath.tick()
 
         dragons.forEach { destroyBlocks(it) }
     }
 
     /**
      * Vanilla dragons always fly forward and can only climb in a spiral.
-     * To fly straight up, the motion has to be directed at the target manually.
+     * To fly straight up or hover, the motion has to be directed at the target manually.
      */
-    private fun steerDirectly(dragon: EnderDragon, aim: Vec3) {
-        val motion = aim.subtract(dragon.position()).normalize().scale(DIVE_ASCEND_SPEED)
+    private fun steerDirectly(dragon: ManagedDragon) {
+        when (val state = dragon.state) {
+            is DragonState.AscendToPlayer -> steerDirectly(dragon.entity, state.aim, DIVE_ASCEND_SPEED, DIVE_ASCEND_STEERING)
+            is DragonState.StationaryBreath -> steerDirectly(dragon.entity, state.hover, REAR_UP_CLIMB_SPEED, REAR_UP_STEERING)
+            else -> {}
+        }
+    }
 
-        dragon.deltaMovement = dragon.deltaMovement.lerp(motion, DIVE_ASCEND_STEERING)
+    private fun steerDirectly(dragon: EnderDragon, aim: Vec3, speed: Double, steering: Double) {
+        val offset = aim.subtract(dragon.position())
+        val motion = offset.scale(speed / maxOf(offset.length(), speed))
+
+        dragon.deltaMovement = dragon.deltaMovement.lerp(motion, steering)
+    }
+
+    /**
+     * Makes the dragon curl its neck and look down while breathing from a standstill, as if it was sitting.
+     * Only the phase that clients see is changed, because sitting dragons are immune to arrows and deal no wing damage.
+     */
+    private fun updatePose(dragon: ManagedDragon) {
+        val entity = dragon.entity
+        val sitting = (dragon.state as? DragonState.StationaryBreath)?.impact != null
+        val phase = if (sitting) EnderDragonPhase.SITTING_SCANNING else entity.phaseManager.currentPhase.phase
+
+        entity.entityData.set(EnderDragon.DATA_PHASE, phase.id)
     }
 
     private fun finishDying(dragon: EnderDragon) {
@@ -234,11 +291,20 @@ class DragonController(
 
             is DragonState.BreathApproach -> when {
                 --state.remainingTicks <= 0 || !isAttackable(state.target) -> circle()
-                canStartBreathing(dragon.entity, state.target) -> startBreathing(dragon.entity, state.target)
-                else -> state
+                !reachedBreathPosition(dragon.entity, state) -> state
+                else -> {
+                    breath.playSound(dragon.entity)
+
+                    when (state) {
+                        is DragonState.BreathLineApproach -> startBreathLine(dragon.entity, state.target)
+                        is DragonState.RearUpApproach -> startRearUp(dragon.entity, state.target)
+                    }
+                }
             }
 
-            is DragonState.Breathing -> if (tickBreath(dragon.entity, state)) state else circle()
+            is DragonState.BreathLine -> if (tickBreathLine(dragon.entity, state)) state else circle()
+
+            is DragonState.StationaryBreath -> if (tickRearUp(dragon.entity, state)) state else circle()
 
             is DragonState.FireballAttack -> when {
                 --state.remainingTicks <= 0 || !isAttackable(state.target) -> circle()
@@ -257,13 +323,6 @@ class DragonController(
             }
         }
     }
-
-    private fun dive(target: ServerPlayer, maxTicks: Long): DragonState =
-        if (random.nextFloat() < DIVE_ASCEND_CHANCE) {
-            DragonState.DescendBelowPlayer(target, DIVE_DESCEND_MAX_DURATION.inWholeTicks, clockwise = random.nextBoolean())
-        } else {
-            DragonState.DivePlayer(target, maxTicks)
-        }
 
     private fun isBelow(dragon: EnderDragon, target: ServerPlayer): Boolean =
         target.y - dragon.y >= DIVE_ASCEND_DEPTH_BELOW_PLAYER - DIVE_ASCEND_DEPTH_TOLERANCE
@@ -294,7 +353,7 @@ class DragonController(
 
         state.charge++
 
-        val aim = target.position().subtract(dragon.position()).multiply(1.0, 0.0, 1.0).normalize()
+        val aim = target.position().subtract(dragon.position()).horizontal().normalize()
 
         return state.charge >= FIREBALL_CHARGE_TICKS
                 && flyDirection(dragon).dot(aim) > cos(Math.toRadians(FIREBALL_MAX_ANGLE_DEGREES))
@@ -318,49 +377,93 @@ class DragonController(
         return Vec3(sin(yaw), 0.0, -cos(yaw))
     }
 
-    private fun canStartBreathing(dragon: EnderDragon, target: ServerPlayer): Boolean {
-        val offset = target.position().subtract(dragon.position())
+    /** @return Whether the dragon can start breathing. If it arrives in a bad position, it begins another run-up. */
+    private fun reachedBreathPosition(dragon: EnderDragon, state: DragonState.BreathApproach): Boolean {
+        val offset = state.target.position().subtract(dragon.head.position())
+        val distance = offset.horizontalDistance()
 
-        return offset.horizontalDistance() < BREATH_START_HORIZONTAL_DISTANCE && -offset.y >= BREATH_START_HEIGHT_DIFFERENCE
+        if (state.runningUp) {
+            state.runningUp = distance < BREATH_RUN_UP_DISTANCE
+            return false
+        }
+
+        if (distance > state.startDistance) return false
+
+        val direction = offset.horizontal().normalize()
+        val height = dragon.y - state.target.y
+
+        val inPosition = height in (state.height - BREATH_HEIGHT_TOLERANCE)..(state.height + BREATH_HEIGHT_TOLERANCE)
+                && flyDirection(dragon).dot(direction) > cos(Math.toRadians(BREATH_MAX_ANGLE_DEGREES))
+
+        state.runningUp = !inPosition
+
+        return inPosition
     }
 
-    private fun startBreathing(dragon: EnderDragon, target: ServerPlayer): DragonState {
-        val ground = findGround(target)
-        val impact = ground ?: target.position()
+    private fun startBreathLine(dragon: EnderDragon, target: ServerPlayer): DragonState {
+        val start = dragon.head.position()
 
-        breath.playSound(dragon)
-
-        return DragonState.Breathing(
+        return DragonState.BreathLine(
             target = target,
-            impact = impact,
-            hasGround = ground != null,
-            direction = impact.subtract(dragon.position()).multiply(1.0, 0.0, 1.0).normalize(),
+            start = start,
+            direction = target.position().subtract(start).horizontal().normalize(),
+            targetY = target.y,
         )
     }
 
     /** @return Whether the dragon should continue breathing. */
-    private fun tickBreath(dragon: EnderDragon, state: DragonState.Breathing): Boolean {
-        val ticks = ++state.ticks
-        val passed = state.impact.subtract(dragon.head.position()).dot(state.direction) <= 0
+    private fun tickBreathLine(dragon: EnderDragon, state: DragonState.BreathLine): Boolean {
+        val head = dragon.head.position()
+        val travelled = head.subtract(state.start).dot(state.direction)
 
-        // always breathe until the cloud appears, so that it never comes without a warning
-        val breathing = ticks < BREATH_TRAVEL_TICKS || (!passed && ticks < BREATH_MAX_DURATION.inWholeTicks)
+        val ground = findGround(head, state.targetY - BREATH_GROUND_SEARCH_DISTANCE, dragon)
+        breath.spray(dragon, ground ?: Vec3(head.x, state.targetY, head.z), BREATH_LINE_CLOUD_RADIUS)
 
-        if (breathing) {
-            breath.spray(dragon, state.impact)
+        if (travelled >= state.nextCloudDistance) {
+            state.nextCloudDistance += BREATH_LINE_CLOUD_SPACING
+            ground?.let { breath.scheduleCloud(dragon, it, BREATH_LINE_CLOUD_RADIUS) }
         }
 
-        if (ticks == BREATH_TRAVEL_TICKS && state.hasGround) {
-            breath.spawnDragonBreathCloud(dragon, state.impact)
-        }
-
-        return breathing
+        return travelled < BREATH_LINE_LENGTH && ++state.ticks < BREATH_LINE_MAX_DURATION.inWholeTicks
     }
 
-    private fun findGround(player: ServerPlayer): Vec3? {
-        val from = player.position().add(0.0, 0.5, 0.0)
-        val to = from.subtract(0.0, BREATH_GROUND_SEARCH_DISTANCE, 0.0)
-        val hit = level.clip(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+    private fun startRearUp(dragon: EnderDragon, target: ServerPlayer): DragonState {
+        val away = dragon.position().subtract(target.position()).horizontal().normalize()
+        val hover = target.position().add(away.scale(REAR_UP_HOVER_DISTANCE))
+
+        return DragonState.StationaryBreath(target, Vec3(hover.x, dragon.y + REAR_UP_CLIMB_HEIGHT, hover.z))
+    }
+
+    /** @return Whether the dragon should continue climbing or breathing. */
+    private fun tickRearUp(dragon: EnderDragon, state: DragonState.StationaryBreath): Boolean {
+        val ticks = ++state.ticks
+        val impact = state.impact
+
+        if (impact != null) {
+            breath.spray(dragon, impact, REAR_UP_CLOUD_RADIUS)
+
+            return ticks < REAR_UP_BREATH_DURATION.inWholeTicks
+        }
+
+        if (!isAttackable(state.target)) return false
+
+        val climbed = state.hover.y - dragon.y <= REAR_UP_STOP_HEIGHT_DIFFERENCE
+                || ticks >= REAR_UP_CLIMB_MAX_DURATION.inWholeTicks
+
+        if (climbed) {
+            val feet = state.target.position()
+            val ground = findGround(feet.add(0.0, 0.5, 0.0), feet.y - BREATH_GROUND_SEARCH_DISTANCE, state.target)
+
+            state.startBreathing(ground ?: feet)
+            ground?.let { breath.scheduleCloud(dragon, it, REAR_UP_CLOUD_RADIUS) }
+        }
+
+        return true
+    }
+
+    private fun findGround(from: Vec3, minY: Double, entity: Entity): Vec3? {
+        val to = Vec3(from.x, minY, from.z)
+        val hit = level.clip(ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity))
 
         return if (hit.type == HitResult.Type.MISS) null else hit.location
     }
@@ -373,10 +476,23 @@ class DragonController(
             is DragonState.Circling -> orbit.nextTarget(pos, state.clockwise, state.altitudeOffset)
             is DragonState.Strike -> state.aim
             is DragonState.DescendBelowPlayer -> descendTarget(dragon.entity, state)
-            is DragonState.BreathApproach -> state.target.position().add(0.0, BREATH_OVER_PLAYER_HEIGHT, 0.0)
-            is DragonState.Breathing -> state.impact
-                .add(state.direction.scale(BREATH_DRAGON_TRAVEL_OVERSHOOT))
-                .add(0.0, BREATH_OVER_PLAYER_HEIGHT, 0.0)
+            is DragonState.BreathApproach -> {
+                val target = state.target.position()
+                val towards = if (state.runningUp) pos.add(flyDirection(dragon.entity).scale(STRAIGHT_FLIGHT_LEAD)) else target
+
+                Vec3(towards.x, target.y + state.height, towards.z)
+            }
+            is DragonState.BreathLine -> {
+                val end = state.start.add(state.direction.scale(BREATH_LINE_LENGTH + STRAIGHT_FLIGHT_LEAD))
+
+                Vec3(end.x, state.targetY + BREATH_LINE_HEIGHT, end.z)
+            }
+            is DragonState.StationaryBreath -> {
+                // only determines where the dragon looks, as it is steered manually
+                val lookAt = state.impact ?: state.target.position()
+
+                Vec3(lookAt.x, state.hover.y, lookAt.z)
+            }
             is DragonState.FireballAttack -> state.target.position().add(0.0, FIREBALL_OVER_PLAYER_HEIGHT, 0.0)
             is DragonState.DestroyMap -> state.position
         }
@@ -471,16 +587,49 @@ class DragonController(
         class AscendToPlayer(target: ServerPlayer, remainingTicks: Long) :
             Strike(target, remainingTicks, DIVE_ASCEND_HEIGHT_OFFSET)
 
-        class BreathApproach(override val target: ServerPlayer, var remainingTicks: Long) : Targeting
-
-        /** Flies in the given horizontal direction over the impact position, while spraying breath on it. */
-        class Breathing(
+        /** Flies towards the target, until the dragon is in position to breathe at them. */
+        sealed class BreathApproach(
             override val target: ServerPlayer,
-            val impact: Vec3,
-            val hasGround: Boolean,
+            var remainingTicks: Long,
+            /** Desired height above the target. */
+            val height: Double,
+            /** Horizontal distance from the target at which the attack starts. */
+            val startDistance: Double,
+        ) : Targeting {
+            /** Whether the dragon is gaining distance from the target, in order to approach them again. */
+            var runningUp = false
+        }
+
+        /** Followed by [BreathLine]. */
+        class BreathLineApproach(target: ServerPlayer, remainingTicks: Long) :
+            BreathApproach(target, remainingTicks, BREATH_LINE_HEIGHT, BREATH_LINE_START_DISTANCE)
+
+        /** Followed by [StationaryBreath]. */
+        class RearUpApproach(target: ServerPlayer, remainingTicks: Long) :
+            BreathApproach(target, remainingTicks, REAR_UP_APPROACH_HEIGHT, REAR_UP_START_DISTANCE)
+
+        /** Flies over the target in a straight line, while breathing on the ground below. */
+        class BreathLine(
+            override val target: ServerPlayer,
+            val start: Vec3,
             val direction: Vec3,
+            val targetY: Double,
         ) : Targeting {
             var ticks = 0
+            var nextCloudDistance = 0.0
+        }
+
+        class StationaryBreath(override val target: ServerPlayer, val hover: Vec3) : Targeting {
+            var ticks = 0
+
+            /** Where the breath lands, or null while still climbing. */
+            var impact: Vec3? = null
+                private set
+
+            fun startBreathing(impact: Vec3) {
+                this.impact = impact
+                ticks = 0
+            }
         }
 
         /** Flies towards the target, until a fireball can be shot at them. */
