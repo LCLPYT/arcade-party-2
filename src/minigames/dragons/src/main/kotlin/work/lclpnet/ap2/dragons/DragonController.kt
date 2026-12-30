@@ -5,14 +5,19 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
+import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball
 import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.block.LevelEvent
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.core.type.ApEnderDragon
 import work.lclpnet.ap2.ext.inWholeTicks
 import work.lclpnet.ap2.game.player.Participants
+import work.lclpnet.gaco.ds.WeightedList
 import work.lclpnet.kibu.hook.util.PositionRotation
 import java.util.Random
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.asKotlinRandom
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -29,7 +34,6 @@ private const val ATTACK_COMMIT_DISTANCE = 24.0
 /** Prevents the dragon from circling around the locked position if it can't turn quickly enough to reach it. */
 private val ATTACK_COMMIT_MAX_DURATION = 2.seconds
 
-private const val BREATH_ATTACK_CHANCE = 0.1
 private const val BREATH_OVER_PLAYER_HEIGHT = 12.0
 private const val BREATH_START_HEIGHT_DIFFERENCE = 6.0
 private const val BREATH_START_HORIZONTAL_DISTANCE = 20.0
@@ -39,7 +43,19 @@ private val BREATH_MAX_DURATION = 2.seconds
 /** How far below the player to search for ground on which the breath can land. */
 private const val BREATH_GROUND_SEARCH_DISTANCE = 24.0
 
+private const val FIREBALL_OVER_PLAYER_HEIGHT = 12.0
+private const val FIREBALL_MAX_DISTANCE = 64.0
+/** How many ticks the dragon has to see the player before it can shoot. */
+private const val FIREBALL_CHARGE_TICKS = 5
+private const val FIREBALL_MAX_ANGLE_DEGREES = 10.0
+
 private const val CIRCLING_MAX_ALTITUDE_OFFSET = 8.0
+
+private const val ATTACK_CHANCE_DIVE = 0.85f
+
+private const val ATTACK_CHANCE_BREATH = 0.1f
+
+private const val ATTACK_CHANCE_FIREBALL = 0.05f
 
 class DragonController(
     private val level: ServerLevel,
@@ -50,6 +66,14 @@ class DragonController(
     private val breath = DragonBreath(level, random)
     private val dragons = mutableListOf<ManagedDragon>()
     private val attractors = mutableListOf<Attractor>()
+
+    private val attacks = WeightedList<(ServerPlayer) -> DragonState>().apply {
+        val maxTicks = MAX_ATTACK_DURATION.inWholeTicks
+
+        add({ DragonState.DivePlayer(it, maxTicks) }, ATTACK_CHANCE_DIVE)
+        add({ DragonState.BreathApproach(it, maxTicks) }, ATTACK_CHANCE_BREATH)
+        add({ DragonState.FireballAttack(it, maxTicks) }, ATTACK_CHANCE_FIREBALL)
+    }
 
     fun spawnDragon(spawn: PositionRotation) {
         val dragon = EnderDragon(EntityTypes.ENDER_DRAGON, level)
@@ -104,14 +128,10 @@ class DragonController(
 
                 val target = findAttackTarget() ?: return circle()
 
-                if (random.nextDouble() < BREATH_ATTACK_CHANCE) {
-                    DragonState.BreathApproach(target, MAX_ATTACK_DURATION.inWholeTicks)
-                } else {
-                    DragonState.Attacking(target, MAX_ATTACK_DURATION.inWholeTicks)
-                }
+                attacks.getRandomElement(random)?.invoke(target) ?: circle()
             }
 
-            is DragonState.Attacking -> {
+            is DragonState.DivePlayer -> {
                 val pos = dragon.entity.position()
 
                 if (state.lockedAim == null && pos.closerThan(state.target.position(), ATTACK_COMMIT_DISTANCE)) {
@@ -132,7 +152,51 @@ class DragonController(
             }
 
             is DragonState.Breathing -> if (tickBreath(dragon.entity, state)) state else circle()
+
+            is DragonState.FireballAttack -> when {
+                --state.remainingTicks <= 0 || !isAttackable(state.target) -> circle()
+                chargeFireball(dragon.entity, state) -> {
+                    shootFireball(dragon.entity, state.target)
+                    circle()
+                }
+                else -> state
+            }
         }
+    }
+
+    /** @return Whether the fireball is charged and the dragon is facing the target, so that it can be shot. */
+    private fun chargeFireball(dragon: EnderDragon, state: DragonState.FireballAttack): Boolean {
+        val target = state.target
+
+        if (!dragon.closerThan(target, FIREBALL_MAX_DISTANCE) || !dragon.hasLineOfSight(target)) {
+            state.charge = maxOf(state.charge - 1, 0)
+            return false
+        }
+
+        state.charge++
+
+        val aim = target.position().subtract(dragon.position()).multiply(1.0, 0.0, 1.0).normalize()
+
+        return state.charge >= FIREBALL_CHARGE_TICKS
+                && flyDirection(dragon).dot(aim) > cos(Math.toRadians(FIREBALL_MAX_ANGLE_DEGREES))
+    }
+
+    private fun shootFireball(dragon: EnderDragon, target: ServerPlayer) {
+        val head = dragon.head
+        val start = Vec3(head.x, head.getY(0.5) + 0.5, head.z).add(flyDirection(dragon))
+        val direction = Vec3(target.x, target.getY(0.5), target.z).subtract(start).normalize()
+
+        val fireball = DragonFireball(level, dragon, direction)
+        fireball.snapTo(start.x, start.y, start.z, 0f, 0f)
+
+        level.levelEvent(null, LevelEvent.SOUND_DRAGON_FIREBALL, dragon.blockPosition(), 0)
+        level.addFreshEntity(fireball)
+    }
+
+    private fun flyDirection(dragon: EnderDragon): Vec3 {
+        val yaw = Math.toRadians(dragon.yRot.toDouble())
+
+        return Vec3(sin(yaw), 0.0, -cos(yaw))
     }
 
     private fun canStartBreathing(dragon: EnderDragon, target: ServerPlayer): Boolean {
@@ -188,11 +252,12 @@ class DragonController(
         return when (val state = dragon.state) {
             is DragonState.Attracted -> attractors.minBy { it.position.distanceToSqr(pos) }.position
             is DragonState.Circling -> orbit.nextTarget(pos, state.clockwise, state.altitudeOffset)
-            is DragonState.Attacking -> state.aim
+            is DragonState.DivePlayer -> state.aim
             is DragonState.BreathApproach -> state.target.position().add(0.0, BREATH_OVER_PLAYER_HEIGHT, 0.0)
             is DragonState.Breathing -> state.impact
                 .add(state.direction.scale(BREATH_DRAGON_TRAVEL_OVERSHOOT))
                 .add(0.0, BREATH_OVER_PLAYER_HEIGHT, 0.0)
+            is DragonState.FireballAttack -> state.target.position().add(0.0, FIREBALL_OVER_PLAYER_HEIGHT, 0.0)
         }
     }
 
@@ -236,7 +301,7 @@ class DragonController(
             val target: ServerPlayer
         }
 
-        class Attacking(override val target: ServerPlayer, var remainingTicks: Long) : Targeting {
+        class DivePlayer(override val target: ServerPlayer, var remainingTicks: Long) : Targeting {
             var lockedAim: Vec3? = null
                 private set
 
@@ -258,6 +323,11 @@ class DragonController(
             val direction: Vec3,
         ) : Targeting {
             var ticks = 0
+        }
+
+        /** Flies towards the target, until a fireball can be shot at them. */
+        class FireballAttack(override val target: ServerPlayer, var remainingTicks: Long) : Targeting {
+            var charge = 0
         }
 
         data object Attracted : DragonState
