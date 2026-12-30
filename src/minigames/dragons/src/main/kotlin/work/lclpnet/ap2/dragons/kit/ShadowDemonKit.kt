@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.dragons.kit
 
 import net.minecraft.ChatFormatting
+import net.minecraft.core.RegistryAccess
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.resources.ResourceKey
@@ -48,14 +49,25 @@ class ShadowDemonKit(
         setupOnUse { player, _ -> openShadowPrompt(player) }
     }
 
-    override fun equip(player: ServerPlayer, options: KitOptions) {
-        super.equip(player, options)
+    override fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack {
+        val stack = manager.lookupOrThrow(ApRegistries.PLAYER_HEAD)
+            .getValueOrThrow(SHADOW_DEMON_HEAD).createStack()
 
-        player.inventory.getItem(options.mainItemSlot).set(
+        configureItemStack(stack)
+
+        return stack
+    }
+
+    override fun equip(player: ServerPlayer, options: KitOptions) {
+        val stack = ItemStack(Items.ECHO_SHARD)
+
+        stack.set(
             DataComponents.CUSTOM_NAME,
             handle.translations.translateText(player, "shadow_demon.item")
                 .withStyle { it.withColor(ChatFormatting.LIGHT_PURPLE).withItalic(false) }
         )
+
+        player.inventory.setItem(options.mainItemSlot, stack)
 
         val head = handle.registries.lookupOrThrow(ApRegistries.PLAYER_HEAD)
             .getValueOrThrow(SHADOW_DEMON_HEAD).createStack()
