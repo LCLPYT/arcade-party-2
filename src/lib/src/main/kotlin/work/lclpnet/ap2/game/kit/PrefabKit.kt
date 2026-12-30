@@ -14,7 +14,7 @@ class PrefabKit(handle: KitHandle, id: String, private val items: List<ItemStack
         }
     }
 
-    override fun createItemStack(manager: RegistryAccess): ItemStack {
+    override fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack {
         if (items.isEmpty()) {
             return ItemStack(Items.BARRIER)
         }

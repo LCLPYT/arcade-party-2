@@ -2,6 +2,7 @@ package work.lclpnet.ap2.game.kit
 
 import net.minecraft.ChatFormatting
 import net.minecraft.core.RegistryAccess
+import net.minecraft.core.component.DataComponentType
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
@@ -31,7 +32,7 @@ interface KitHandle {
     }
 
     fun createKitIcon(kit: Kit, player: ServerPlayer): ItemStack {
-        val stack = kit.createItemStack(registries)
+        val stack = kit.createItemStack(registries, player)
 
         decorateItemStack(stack, kit, player, true)
 
@@ -39,7 +40,7 @@ interface KitHandle {
     }
 
     fun createItemStack(kit: Kit, player: ServerPlayer): ItemStack {
-        val stack = kit.createItemStack(registries)
+        val stack = kit.createItemStack(registries, player)
 
         decorateItemStack(stack, kit, player, false)
 
@@ -54,6 +55,7 @@ interface KitHandle {
 
         stack.set(
             DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT
+                .withHidden(DataComponents.POTION_CONTENTS, true)
                 .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)
                 .withHidden(DataComponents.UNBREAKABLE, true)
                 .withHidden(DataComponents.ENCHANTMENTS, true)

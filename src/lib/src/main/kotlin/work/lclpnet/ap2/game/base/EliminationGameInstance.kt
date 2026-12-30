@@ -138,8 +138,11 @@ abstract class EliminationGameInstance(
         }
     }
 
+    override fun eliminateAll(players: Iterable<ServerPlayer>) =
+        eliminateAll(players) { gameHandle.deathMessages.eliminated(it) }
+
     @Synchronized
-    override fun eliminateAll(players: Iterable<ServerPlayer>) {
+    protected fun eliminateAll(players: Iterable<ServerPlayer>, message: (ServerPlayer) -> TranslatedText) {
         val toEliminate = mutableSetOf<ServerPlayer>()
 
         for (player in players) {
@@ -149,7 +152,7 @@ abstract class EliminationGameInstance(
             onEliminated(player)
 
             if (eliminatedMessages) {
-                gameHandle.deathMessages.eliminated(player).sendTo(PlayerLookup.all(server))
+                message(player).sendTo(PlayerLookup.all(server))
             }
         }
 

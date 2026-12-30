@@ -16,7 +16,6 @@ import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.ItemStack
@@ -29,6 +28,9 @@ import net.minecraft.world.scores.TeamColor
 import work.lclpnet.ap2.api.stats.CommonStats
 import work.lclpnet.ap2.api.stats.Stat
 import work.lclpnet.ap2.ext.*
+import work.lclpnet.ap2.ext.mc.ARMOR_SLOTS
+import work.lclpnet.ap2.ext.mc.clearArmor
+import work.lclpnet.ap2.ext.mc.equipLeatherArmor
 import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.ext.mc.setSelectedSlot
 import work.lclpnet.ap2.ext.mc.textureDiffuseColor
@@ -41,7 +43,6 @@ import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.whenBelowY
 import work.lclpnet.ap2.impl.game.GameCommons
 import work.lclpnet.ap2.impl.map.optNumber
-import work.lclpnet.ap2.impl.util.ItemHelper.getLeatherArmor
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.impl.util.SoundHelper
 import work.lclpnet.ap2.impl.util.movement.SimpleMovementBlocker
@@ -76,7 +77,6 @@ private val WORLD_BORDER_SHRINK_START_DELAY = 45.seconds
 private const val ITEM_COOLDOWN_TICKS = 20
 private const val WORLD_BORDER_SHRINK_PER_SECOND = 1.0
 private const val SPAWN_SPACING_DEFAULT = 10.0
-private val ARMOR_SLOTS = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
 const val DEBUG_ALWAYS_GIVE_ITEM = false
 const val DEBUG_SPAWN_POSITIONS = false
 const val DEBUG_SCANNED_POSITIONS = false
@@ -372,9 +372,7 @@ class AssassinsInstance(
                 // armor stays visible despite the invisibility effect, so temporarily unequip it
                 val storedArmor = ARMOR_SLOTS.associateWith { player.getItemBySlot(it).copy() }
 
-                for (slot in ARMOR_SLOTS) {
-                    player.setItemSlot(slot, ItemStack.EMPTY)
-                }
+                player.clearArmor()
 
                 // the red target outline would still expose the invisible player to their hunter, so hide it.
                 // a reveal-assassin glow is set on a different viewer (the player's own target), so it stays unaffected.
@@ -452,10 +450,7 @@ class AssassinsInstance(
     private fun equip(player: ServerPlayer) {
         val colorInt = (colors[player.uuid] ?: DyeColor.WHITE).textureDiffuseColor
 
-        player.setItemSlot(EquipmentSlot.HEAD, getLeatherArmor(Items.LEATHER_HELMET, colorInt).unbreakable())
-        player.setItemSlot(EquipmentSlot.CHEST, getLeatherArmor(Items.LEATHER_CHESTPLATE, colorInt).unbreakable())
-        player.setItemSlot(EquipmentSlot.LEGS, getLeatherArmor(Items.LEATHER_LEGGINGS, colorInt).unbreakable())
-        player.setItemSlot(EquipmentSlot.FEET, getLeatherArmor(Items.LEATHER_BOOTS, colorInt).unbreakable())
+        player.equipLeatherArmor(colorInt)
 
         val sword = ItemStack(Items.STONE_SWORD).unbreakable()
         player.inventory.setItem(0, sword)

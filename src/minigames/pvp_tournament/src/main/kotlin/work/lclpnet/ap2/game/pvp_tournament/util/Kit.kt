@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Avatar
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.decoration.Mannequin
 import net.minecraft.world.item.ItemStack
+import work.lclpnet.ap2.ext.mc.ARMOR_SLOTS
 import work.lclpnet.combatctl.api.CombatStyle
 import work.lclpnet.combatctl.impl.CombatStyles
 
@@ -39,10 +40,7 @@ class Kit(
 
     fun equip(player: Avatar) {
         player.setItemSlot(EquipmentSlot.OFFHAND, this[EquipmentSlot.OFFHAND].copy())
-        player.setItemSlot(EquipmentSlot.HEAD, this[EquipmentSlot.HEAD].copy())
-        player.setItemSlot(EquipmentSlot.CHEST, this[EquipmentSlot.CHEST].copy())
-        player.setItemSlot(EquipmentSlot.LEGS, this[EquipmentSlot.LEGS].copy())
-        player.setItemSlot(EquipmentSlot.FEET, this[EquipmentSlot.FEET].copy())
+        ARMOR_SLOTS.forEach { player.setItemSlot(it, this[it].copy()) }
 
         if (player is ServerPlayer) {
             items.forEachIndexed { index, stack ->

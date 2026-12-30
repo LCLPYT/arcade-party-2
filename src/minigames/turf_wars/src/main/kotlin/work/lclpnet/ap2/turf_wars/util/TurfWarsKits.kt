@@ -12,7 +12,8 @@ import work.lclpnet.ap2.game.kit.KitOptions
 import work.lclpnet.ap2.game.kit.restrictItemUse
 
 class ArcherKit(handle: KitHandle) : BaseKit(handle, "archer") {
-    override fun createItemStack(manager: RegistryAccess): ItemStack = ItemStack(Items.BOW)
+
+    override fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack = ItemStack(Items.BOW)
 
     override fun init(options: KitOptions) {
         restrictItemUse { stack -> stack.isOf(Items.BOW) }
@@ -28,7 +29,7 @@ class ArcherKit(handle: KitHandle) : BaseKit(handle, "archer") {
 }
 
 class AssassinKit(handle: KitHandle) : BaseKit(handle, "assassin") {
-    override fun createItemStack(manager: RegistryAccess): ItemStack = ItemStack(Items.IRON_SWORD)
+    override fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack = ItemStack(Items.IRON_SWORD)
 
     override fun init(options: KitOptions) {
         restrictItemUse { stack -> stack.isOf(Items.IRON_SWORD) || stack.isOf(Items.BOW) }

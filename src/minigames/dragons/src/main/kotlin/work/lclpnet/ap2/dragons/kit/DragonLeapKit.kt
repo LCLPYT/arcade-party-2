@@ -1,11 +1,12 @@
 package work.lclpnet.ap2.dragons.kit
 
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.DyedItemColor
+import work.lclpnet.ap2.ext.mc.clearArmor
+import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.ext.mc.unbreakable
 import work.lclpnet.ap2.game.kit.KitHandle
@@ -23,18 +24,17 @@ class DragonLeapKit(
 
         val color = playerColor(player)?.textureDiffuseColor ?: DyedItemColor.LEATHER_COLOR
 
-        player.setItemSlot(EquipmentSlot.HEAD, getLeatherArmor(Items.LEATHER_HELMET, color).unbreakable())
-        player.setItemSlot(EquipmentSlot.CHEST, getLeatherArmor(Items.LEATHER_CHESTPLATE, color).unbreakable())
-        player.setItemSlot(EquipmentSlot.LEGS, getLeatherArmor(Items.LEATHER_LEGGINGS, color).unbreakable())
-        player.setItemSlot(EquipmentSlot.FEET, getLeatherArmor(Items.LEATHER_BOOTS, color).unbreakable())
+        player.equipArmor(
+            head = getLeatherArmor(Items.LEATHER_HELMET, color).unbreakable(),
+            chest = ItemStack(Items.CHAINMAIL_CHESTPLATE).unbreakable(),
+            legs = getLeatherArmor(Items.LEATHER_LEGGINGS, color).unbreakable(),
+            feet = ItemStack(Items.IRON_BOOTS).unbreakable(),
+        )
     }
 
     override fun unequip(player: ServerPlayer, options: KitOptions) {
         super.unequip(player, options)
 
-        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY)
-        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY)
-        player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY)
-        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY)
+        player.clearArmor()
     }
 }

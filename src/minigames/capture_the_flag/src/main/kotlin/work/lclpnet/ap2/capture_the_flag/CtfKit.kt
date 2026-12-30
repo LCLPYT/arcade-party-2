@@ -5,8 +5,6 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.Registries
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -16,6 +14,7 @@ import net.minecraft.world.item.equipment.trim.ArmorTrim
 import net.minecraft.world.item.equipment.trim.TrimMaterials
 import net.minecraft.world.item.equipment.trim.TrimPatterns
 import work.lclpnet.ap2.ext.mc.enchant
+import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.ext.mc.unbreakable
 import work.lclpnet.ap2.game.team.DyeTeamKey
 import work.lclpnet.ap2.game.team.TeamKey
@@ -56,10 +55,12 @@ class CtfKit(private val teamManager: TeamManager, level: ServerLevel) {
 
         val trim = armorTrim(teamManager.getTeam(player)?.key)
 
-        player.setItemSlot(EquipmentSlot.HEAD, armorPiece(Items.LEATHER_HELMET, trim))
-        player.setItemSlot(EquipmentSlot.CHEST, armorPiece(Items.LEATHER_CHESTPLATE, trim))
-        player.setItemSlot(EquipmentSlot.LEGS, armorPiece(Items.LEATHER_LEGGINGS, trim))
-        player.setItemSlot(EquipmentSlot.FEET, armorPiece(Items.LEATHER_BOOTS, trim))
+        player.equipArmor(
+            armorPiece(Items.LEATHER_HELMET, trim),
+            armorPiece(Items.LEATHER_CHESTPLATE, trim),
+            armorPiece(Items.LEATHER_LEGGINGS, trim),
+            armorPiece(Items.LEATHER_BOOTS, trim),
+        )
     }
 
     private fun armorTrim(key: TeamKey?): ArmorTrim {

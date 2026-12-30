@@ -5,7 +5,6 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.entity.projectile.FireworkRocketEntity
 import net.minecraft.world.item.ItemStack
@@ -15,12 +14,12 @@ import net.minecraft.world.item.component.Fireworks
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.dragons.DragonController
 import work.lclpnet.ap2.ext.inWholeTicks
-import work.lclpnet.ap2.ext.mc.unbreakable
+import work.lclpnet.ap2.ext.mc.clearArmor
+import work.lclpnet.ap2.ext.mc.equipUnbreakableArmor
 import work.lclpnet.ap2.game.kit.KitHandle
 import work.lclpnet.ap2.game.kit.KitOptions
 import work.lclpnet.ap2.game.kit.SingleItemKit
 import work.lclpnet.ap2.game.kit.setupOnUse
-import work.lclpnet.ap2.impl.util.ItemHelper.getLeatherArmor
 import work.lclpnet.kibu.access.VelocityModifier
 import work.lclpnet.kibu.access.entity.FireworkEntityAccess
 import kotlin.time.Duration
@@ -40,19 +39,13 @@ class FlasherKit(
     override fun equip(player: ServerPlayer, options: KitOptions) {
         super.equip(player, options)
 
-        player.setItemSlot(EquipmentSlot.HEAD, ItemStack(Items.GOLDEN_HELMET).unbreakable())
-        player.setItemSlot(EquipmentSlot.CHEST, ItemStack(Items.GOLDEN_CHESTPLATE).unbreakable())
-        player.setItemSlot(EquipmentSlot.LEGS, ItemStack(Items.GOLDEN_LEGGINGS).unbreakable())
-        player.setItemSlot(EquipmentSlot.FEET, ItemStack(Items.GOLDEN_BOOTS).unbreakable())
+        player.equipUnbreakableArmor(Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS)
     }
 
     override fun unequip(player: ServerPlayer, options: KitOptions) {
         super.unequip(player, options)
 
-        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY)
-        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY)
-        player.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY)
-        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY)
+        player.clearArmor()
     }
 
     private fun useItem(player: ServerPlayer, stack: ItemStack) {

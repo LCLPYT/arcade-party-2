@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.tags.BlockTags
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.DyeColor
@@ -28,6 +27,7 @@ import work.lclpnet.ap2.*
 import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
 import work.lclpnet.ap2.api.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.*
+import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.ext.mc.isIn
 import work.lclpnet.ap2.ext.mc.resetAttribute
 import work.lclpnet.ap2.ext.mc.setAttribute
@@ -162,10 +162,12 @@ class ButtonMasterInstance(
             .getValueOrThrow(ASTRONAUT_HEAD).createStack()
 
         for (player in players()) {
-            player.setItemSlot(EquipmentSlot.HEAD, head.copy())
-            player.setItemSlot(EquipmentSlot.CHEST, chestplate.copy())
-            player.setItemSlot(EquipmentSlot.LEGS, leggings.copy())
-            player.setItemSlot(EquipmentSlot.FEET, boots.copy())
+            player.equipArmor(
+                head.copy(),
+                chestplate.copy(),
+                leggings.copy(),
+                boots.copy(),
+            )
         }
     }
 

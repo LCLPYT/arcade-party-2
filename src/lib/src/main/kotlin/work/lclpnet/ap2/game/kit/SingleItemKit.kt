@@ -14,7 +14,7 @@ open class SingleItemKit protected constructor(
     val item: Item,
     private val count: Int
 ) : BaseKit(handle, id) {
-    override fun createItemStack(manager: RegistryAccess): ItemStack {
+    override fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack {
         val stack = ItemStack(item)
 
         configureItemStack(stack)

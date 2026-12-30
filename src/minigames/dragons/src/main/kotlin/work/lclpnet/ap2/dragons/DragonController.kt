@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase
 import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball
@@ -14,10 +15,12 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.core.type.ApEnderDragon
 import work.lclpnet.ap2.ext.inWholeTicks
+import work.lclpnet.ap2.ext.mc.setAttribute
 import work.lclpnet.ap2.ext.mc.setBlock
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.gaco.ds.WeightedList
+import work.lclpnet.kibu.access.entity.EntityUtil
 import work.lclpnet.kibu.hook.util.PositionRotation
 import java.util.*
 import kotlin.math.cos
@@ -71,12 +74,15 @@ class DragonController(
     private val orbit: DragonOrbit,
     private val participants: Participants,
     private val mapBounds: BlockBox?,
+    private val isHidden: (ServerPlayer) -> Boolean = { false },
 ) {
     private val breath = DragonBreath(level, random)
     private val dragons = mutableListOf<ManagedDragon>()
     private val attractors = mutableListOf<Attractor>()
 
-    /** Actions to choose from after circling. They return null if they are currently not possible. */
+    val dragonCount: Int get() = dragons.size
+
+    /** Actions to choose from after circling */
     private val actions = WeightedList<() -> DragonState?>().apply {
         val maxTicks = MAX_ATTACK_DURATION.inWholeTicks
 
@@ -92,6 +98,7 @@ class DragonController(
         dragon.setPos(spawn.x(), spawn.y(), spawn.z())
         dragon.xRot = spawn.pitch
         dragon.yRot = spawn.yaw + 180f  // dragons fly backwards relative to their yaw
+        dragon.setAttribute(Attributes.MAX_HEALTH, 25.0 + 20.0 * participants.count())
 
         dragon.asManaged().`ap2$setManuallyManaged`()
         dragon.asManaged().`ap2$setAttackRangeScale`(ATTACK_RANGE_SCALE)
@@ -115,7 +122,17 @@ class DragonController(
         attractors.remove(attractor)
     }
 
+    /** Makes the dragon give up its current attack, if it is targeting the given player. */
+    fun abortAttack(dragon: EnderDragon, target: ServerPlayer) {
+        val managed = dragons.firstOrNull { it.entity === dragon } ?: return
+
+        if ((managed.state as? DragonState.Targeting)?.target == target) {
+            managed.state = circle()
+        }
+    }
+
     fun tick() {
+        dragons.forEach { finishDying(it.entity) }
         dragons.removeIf { it.entity.isRemoved || it.entity.isDeadOrDying }
 
         for (dragon in dragons) {
@@ -124,6 +141,12 @@ class DragonController(
         }
 
         dragons.forEach { destroyBlocks(it) }
+    }
+
+    private fun finishDying(dragon: EnderDragon) {
+        if (dragon.phaseManager.currentPhase.phase == EnderDragonPhase.DYING) {
+            dragon.health = 0f
+        }
     }
 
     private fun destroyBlocks(dragon: ManagedDragon) {
@@ -332,6 +355,7 @@ class DragonController(
                 && player.isAlive
                 && !player.isRemoved
                 && player.level() == level
+                && !isHidden(player)
 
     private fun EnderDragon.asManaged() = this as ApEnderDragon
 

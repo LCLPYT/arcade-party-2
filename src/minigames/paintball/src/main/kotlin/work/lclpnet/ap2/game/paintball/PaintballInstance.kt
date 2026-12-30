@@ -8,10 +8,8 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.damagesource.DamageTypes
-import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.ai.attributes.Attributes
-import net.minecraft.world.item.Items
 import net.minecraft.world.level.GameType
 import net.minecraft.world.level.gamerules.GameRules
 import work.lclpnet.ap2.api.stats.CommonStats
@@ -23,6 +21,7 @@ import work.lclpnet.ap2.api.util.world.BlockPredicate
 import work.lclpnet.ap2.core.hook.ArmorAbsorbDamageCallback
 import work.lclpnet.ap2.core.hook.DamageKnockbackCallback
 import work.lclpnet.ap2.core.hook.SpectatePlayerCallback
+import work.lclpnet.ap2.ext.mc.equipLeatherArmor
 import work.lclpnet.ap2.ext.mc.isOf
 import work.lclpnet.ap2.ext.mc.resetAttribute
 import work.lclpnet.ap2.ext.mc.setAttribute
@@ -46,8 +45,6 @@ import work.lclpnet.ap2.game.util.createTimer
 import work.lclpnet.ap2.game.util.useAnnouncer
 import work.lclpnet.ap2.game.util.useTeamStats
 import work.lclpnet.ap2.impl.map.getMap
-import work.lclpnet.ap2.impl.util.ItemHelper.getLeatherArmor
-import work.lclpnet.ap2.impl.util.ItemHelper.unbreakable
 import work.lclpnet.ap2.impl.util.VanishManager
 import work.lclpnet.ap2.impl.util.handler.VisualCooldown
 import work.lclpnet.ap2.util.useGameRules
@@ -239,10 +236,7 @@ class PaintballInstance(
             val color = instance.key.color
 
             for (player in team.players) {
-                player.setItemSlot(EquipmentSlot.HEAD, unbreakable(getLeatherArmor(Items.LEATHER_HELMET, color)))
-                player.setItemSlot(EquipmentSlot.CHEST, unbreakable(getLeatherArmor(Items.LEATHER_CHESTPLATE, color)))
-                player.setItemSlot(EquipmentSlot.LEGS, unbreakable(getLeatherArmor(Items.LEATHER_LEGGINGS, color)))
-                player.setItemSlot(EquipmentSlot.FEET, unbreakable(getLeatherArmor(Items.LEATHER_BOOTS, color)))
+                player.equipLeatherArmor(color)
             }
         }
     }
