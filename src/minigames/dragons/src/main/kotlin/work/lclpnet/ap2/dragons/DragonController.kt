@@ -26,13 +26,15 @@ private val MIN_CIRCLE_DURATION = 5.seconds
 private val MAX_CIRCLE_DURATION = 10.seconds
 private val MAX_ATTACK_DURATION = 10.seconds
 
-private const val ATTACK_STOP_DISTANCE = 10.0
 /** Vanilla dragons hit everything within 4 blocks around their wings. */
 private const val ATTACK_RANGE_SCALE = 0.25
+
+private const val DIVE_STOP_DISTANCE = 10.0
 /** Distance at which the dragon stops tracking the player and dives at their last position, so they can dodge. */
-private const val ATTACK_COMMIT_DISTANCE = 24.0
+private const val DIVE_COMMIT_DISTANCE = 24.0
 /** Prevents the dragon from circling around the locked position if it can't turn quickly enough to reach it. */
-private val ATTACK_COMMIT_MAX_DURATION = 2.seconds
+private val DIVE_COMMIT_MAX_DURATION = 2.seconds
+private const val DIVE_HEIGHT_OFFSET = -2.0
 
 private const val BREATH_OVER_PLAYER_HEIGHT = 12.0
 private const val BREATH_START_HEIGHT_DIFFERENCE = 6.0
@@ -134,13 +136,13 @@ class DragonController(
             is DragonState.DivePlayer -> {
                 val pos = dragon.entity.position()
 
-                if (state.lockedAim == null && pos.closerThan(state.target.position(), ATTACK_COMMIT_DISTANCE)) {
+                if (state.lockedAim == null && pos.closerThan(state.target.position(), DIVE_COMMIT_DISTANCE)) {
                     state.commit()
                 }
 
                 val done = --state.remainingTicks <= 0
                         || !isAttackable(state.target)
-                        || pos.closerThan(state.aim, ATTACK_STOP_DISTANCE)
+                        || pos.closerThan(state.aim, DIVE_STOP_DISTANCE)
 
                 if (done) circle() else state
             }
@@ -305,11 +307,11 @@ class DragonController(
             var lockedAim: Vec3? = null
                 private set
 
-            val aim: Vec3 get() = lockedAim ?: target.position()
+            val aim: Vec3 get() = lockedAim ?: target.position().add(0.0, DIVE_HEIGHT_OFFSET, 0.0)
 
             fun commit() {
-                lockedAim = target.position()
-                remainingTicks = minOf(remainingTicks, ATTACK_COMMIT_MAX_DURATION.inWholeTicks)
+                lockedAim = target.position().add(0.0, DIVE_HEIGHT_OFFSET, 0.0)
+                remainingTicks = minOf(remainingTicks, DIVE_COMMIT_MAX_DURATION.inWholeTicks)
             }
         }
 
