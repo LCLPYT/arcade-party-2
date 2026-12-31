@@ -8,21 +8,13 @@ import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
-import net.minecraft.world.entity.ai.attributes.Attribute
 import net.minecraft.world.entity.ai.attributes.Attributes
-import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.ApConstants
-import work.lclpnet.ap2.ext.mc.clearArmor
-import work.lclpnet.ap2.ext.mc.equipLeatherArmor
-import work.lclpnet.ap2.ext.mc.isOf
-import work.lclpnet.ap2.ext.mc.playNotifySound
-import work.lclpnet.ap2.ext.mc.setAttribute
-import work.lclpnet.ap2.ext.mc.teleport
-import work.lclpnet.ap2.ext.mc.textureDiffuseColor
+import work.lclpnet.ap2.ext.mc.*
 import work.lclpnet.ap2.game.kit.KitHandle
 import work.lclpnet.ap2.game.kit.KitOptions
 import work.lclpnet.ap2.game.kit.SingleItemKit
@@ -96,6 +88,15 @@ class ShadowDemonKit(
         player.clearArmor()
 
         skinManager.resetSkin(player)
+
+        player.resetAttribute(Attributes.MAX_HEALTH)
+        player.resetAttribute(Attributes.ARMOR)
+        player.resetAttribute(Attributes.ARMOR_TOUGHNESS)
+        player.resetAttribute(Attributes.SCALE)
+        player.resetAttribute(Attributes.GRAVITY)
+        player.resetAttribute(Attributes.MAX_ABSORPTION)
+        player.absorptionAmount = 0.0f
+        player.health = player.maxHealth
     }
 
     private fun openShadowPrompt(player: ServerPlayer) {
