@@ -81,6 +81,7 @@ class DragonsInstance(
         useOldCombat()
 
         trackSurvivalTime(stats)
+        useSurvivalTimeDetail()
 
         useGameRules {
             set(GameRules.MOB_GRIEFING, true)

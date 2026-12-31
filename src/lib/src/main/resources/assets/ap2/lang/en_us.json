@@ -58,6 +58,7 @@
   "ap2.gain_kill": "+%s kill",
   "ap2.game.remaining": "%s players remaining",
   "ap2.game.remaining_single": "%s player remaining",
+  "ap2.game.survived": "survived %s",
   "ap2.pvp.shot_by": "%s was shot by %s",
   "ap2.pvp.killed_by": "%s was killed by %s",
   "ap2.your_team": "Your Team",
