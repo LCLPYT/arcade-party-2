@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.api.stats.FFAStatsManager
-import work.lclpnet.ap2.api.util.heads.PlayerHead
+import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.mc.isIn
 import work.lclpnet.ap2.ext.mc.isOf
 import work.lclpnet.ap2.ext.mc.playNotifySound

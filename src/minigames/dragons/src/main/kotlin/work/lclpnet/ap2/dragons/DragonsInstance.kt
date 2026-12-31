@@ -19,6 +19,7 @@ import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.game.util.useProtector
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.util.VanishManager
+import work.lclpnet.ap2.util.skin.SkinManager
 import work.lclpnet.ap2.util.useGameRules
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
@@ -43,6 +44,7 @@ class DragonsInstance(
     }
 
     private val vanishManager = VanishManager.setup(gameHandle)
+    private val skinManager = SkinManager.setup(gameHandle)
 
     val dragonController = DragonController(
         level,
@@ -60,7 +62,7 @@ class DragonsInstance(
             NinjaKit(kitHandle, vanishManager) { player -> playerColors[player.uuid] },
             TankKit(kitHandle),
             FighterKit(kitHandle, dragonController),
-            ShadowDemonKit(kitHandle, players()),
+            ShadowDemonKit(kitHandle, skinManager, players()),
         )
     }
 

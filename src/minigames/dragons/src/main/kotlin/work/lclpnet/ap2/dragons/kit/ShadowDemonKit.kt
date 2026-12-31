@@ -8,17 +8,19 @@ import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
+import net.minecraft.world.entity.ai.attributes.Attribute
+import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.ResolvableProfile
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.ApConstants
-import work.lclpnet.ap2.api.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.mc.clearArmor
 import work.lclpnet.ap2.ext.mc.equipLeatherArmor
 import work.lclpnet.ap2.ext.mc.isOf
 import work.lclpnet.ap2.ext.mc.playNotifySound
+import work.lclpnet.ap2.ext.mc.setAttribute
 import work.lclpnet.ap2.ext.mc.teleport
 import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.game.kit.KitHandle
@@ -27,19 +29,22 @@ import work.lclpnet.ap2.game.kit.SingleItemKit
 import work.lclpnet.ap2.game.kit.setupOnUse
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.impl.util.ApRegistries
-import work.lclpnet.ap2.util.scoreboard.setupTranslatedSidebarObjective
+import work.lclpnet.ap2.util.heads.createStackOrDefaultSkin
+import work.lclpnet.ap2.util.skin.SignedSkin
+import work.lclpnet.ap2.util.skin.SkinManager
 import work.lclpnet.kibu.access.VelocityModifier
 import work.lclpnet.kibu.inv.item.ItemStackUtil
 import work.lclpnet.kibu.inv.prompt.OptionPrompt
 import work.lclpnet.kibu.translate.text.FormatWrapper.styled
 
-private val SHADOW_DEMON_HEAD: ResourceKey<PlayerHead> = ResourceKey.create(
-    ApRegistries.PLAYER_HEAD,
+private val SHADOW_DEMON_HEAD: ResourceKey<SignedSkin> = ResourceKey.create(
+    ApRegistries.SKIN,
     ApConstants.identifier("shadow_demon")
 )
 
 class ShadowDemonKit(
     handle: KitHandle,
+    private val skinManager: SkinManager,
     private val participants: Participants,
 ) : SingleItemKit(handle, ID, Items.ECHO_SHARD, 1) {
 
@@ -50,8 +55,10 @@ class ShadowDemonKit(
     }
 
     override fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack {
-        val stack = manager.lookupOrThrow(ApRegistries.PLAYER_HEAD)
-            .getValueOrThrow(SHADOW_DEMON_HEAD).createStack()
+        val stack = manager.lookupOrThrow(ApRegistries.SKIN)
+            .getValueOrThrow(SHADOW_DEMON_HEAD)
+            .asPlayerHead()
+            .createStackOrDefaultSkin()
 
         configureItemStack(stack)
 
@@ -69,16 +76,26 @@ class ShadowDemonKit(
 
         player.inventory.setItem(options.mainItemSlot, stack)
 
-        val head = handle.registries.lookupOrThrow(ApRegistries.PLAYER_HEAD)
-            .getValueOrThrow(SHADOW_DEMON_HEAD).createStack()
+        val skin = handle.registries.lookupOrThrow(ApRegistries.SKIN)
+            .getValueOrThrow(SHADOW_DEMON_HEAD)
 
-        player.equipLeatherArmor(DyeColor.BLACK.textureDiffuseColor, head = head)
+        skinManager.setSkin(player, skin)
+
+        player.setAttribute(Attributes.MAX_HEALTH, 16.0)
+        player.setAttribute(Attributes.ARMOR, 14.0)
+        player.setAttribute(Attributes.ARMOR_TOUGHNESS, 7.0)
+        player.setAttribute(Attributes.SCALE, 0.85)
+        player.setAttribute(Attributes.GRAVITY, 0.062)
+        player.setAttribute(Attributes.MAX_ABSORPTION, 2.0)
+        player.absorptionAmount = 2.0f
     }
 
     override fun unequip(player: ServerPlayer, options: KitOptions) {
         super.unequip(player, options)
 
         player.clearArmor()
+
+        skinManager.resetSkin(player)
     }
 
     private fun openShadowPrompt(player: ServerPlayer) {

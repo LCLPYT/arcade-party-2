@@ -6,6 +6,7 @@ import com.mojang.authlib.properties.Property
 import com.mojang.authlib.properties.PropertyMap
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
+import work.lclpnet.ap2.util.heads.PlayerHead
 
 
 /**
@@ -30,6 +31,8 @@ data class SignedSkin(val value: String, val signature: String) {
 
         return GameProfile(profile.id(), profile.name(), PropertyMap(properties.build()))
     }
+
+    fun asPlayerHead(): PlayerHead? = PlayerHead.fromSkinValue(value)
 
     companion object {
         @JvmField

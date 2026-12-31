@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.scores.Team
 import work.lclpnet.ap2.*
 import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
-import work.lclpnet.ap2.api.util.heads.PlayerHead
+import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.*
 import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.ext.mc.isIn

@@ -32,7 +32,7 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria
 import org.joml.Matrix4f
 import work.lclpnet.ap2.api.stats.CommonStats
 import work.lclpnet.ap2.api.stats.Stat
-import work.lclpnet.ap2.api.util.heads.PlayerHead
+import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.hooks
 import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.ext.mc.isOf
