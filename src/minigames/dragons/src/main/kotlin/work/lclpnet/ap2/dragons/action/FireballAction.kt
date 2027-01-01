@@ -22,11 +22,15 @@ internal class FireballAction(
     private var remainingTicks = MAX_ATTACK_DURATION.inWholeTicks
     private var charge = 0
 
+    override var launched = false
+        private set
+
     override fun tick(dragon: EnderDragon): DragonAction? {
         if (--remainingTicks <= 0 || !context.isAttackable(target)) return null
         if (!chargeFireball(dragon)) return this
 
         shootFireball(dragon)
+        launched = true
 
         return null
     }

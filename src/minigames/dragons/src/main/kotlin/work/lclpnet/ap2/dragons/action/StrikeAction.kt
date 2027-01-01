@@ -20,6 +20,8 @@ internal abstract class StrikeAction(
     private var remainingTicks = MAX_ATTACK_DURATION.inWholeTicks
     private var lockedAim: Vec3? = null
 
+    override val launched: Boolean get() = lockedAim != null
+
     protected val aim: Vec3 get() = lockedAim ?: target.position().add(0.0, heightOffset, 0.0)
 
     protected abstract fun hasReachedAim(pos: Vec3): Boolean

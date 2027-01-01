@@ -24,4 +24,7 @@ internal interface DragonAction {
 
 internal interface TargetingAction : DragonAction {
     val target: ServerPlayer
+
+    /** Whether the actual attack has begun, so that the target has something to dodge. */
+    val launched: Boolean get() = false
 }

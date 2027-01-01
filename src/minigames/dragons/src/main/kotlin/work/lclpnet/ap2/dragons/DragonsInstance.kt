@@ -25,12 +25,14 @@ import work.lclpnet.ap2.util.skin.SkinManager
 import work.lclpnet.ap2.util.useGameRules
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
+import work.lclpnet.kibu.hook.entity.EntityDamageCallback
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.translate.text.TranslatedText
 import java.util.*
 import kotlin.time.Duration.Companion.seconds
 
 val TimesTargeted = Stat("times_targeted", 0)
+val AttacksDodged = Stat("attacks_dodged", 0)
 val DragonsScaredOff = Stat("dragons_scared_off", 0)
 
 class DragonsInstance(
@@ -52,7 +54,7 @@ class DragonsInstance(
     private val skinManager = SkinManager.setup(gameHandle)
 
     val stats = useFFAStats(winManager, listOf(
-        TimeSurvived, TimesTargeted, DistanceMoved, DamageDealt, DragonsScaredOff
+        TimeSurvived, TimesTargeted, AttacksDodged, DistanceMoved, DamageDealt, DragonsScaredOff
     ))
 
     val dragonController = DragonController(
@@ -63,6 +65,7 @@ class DragonsInstance(
         schema.mapBounds,
         isHidden = vanishManager::isVanished,
         onTargeted = { player -> stats.increment(player, TimesTargeted) },
+        onDodged = { player -> stats.increment(player, AttacksDodged) },
     )
 
     val kitHandler = KitHandler.create(gameHandle, level) { kitHandle ->
@@ -164,6 +167,16 @@ class DragonsInstance(
         trackDistanceMoved(stats)
 
         runEveryTick { dragonController.tick() }
+
+        EntityDamageCallback.HOOK.registerWith(gameHandle.hooks) { entity, source, _ ->
+            val dragon = source.entity
+
+            if (entity is ServerPlayer && dragon is EnderDragon) {
+                dragonController.onPlayerHurt(dragon, entity)
+            }
+
+            false
+        }
 
         useProtector {
             ProtectionTypes.ALLOW_DAMAGE.allow(this) { entity, source ->

@@ -42,6 +42,8 @@ internal class BreathLineAction(
     private var ticks = 0
     private var nextCloudDistance = 0.0
 
+    override val launched: Boolean get() = true
+
     override fun tick(dragon: EnderDragon): DragonAction? {
         val breath = context.breath
         val head = dragon.head.position()

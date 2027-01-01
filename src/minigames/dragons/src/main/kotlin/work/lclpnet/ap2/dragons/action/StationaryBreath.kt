@@ -49,6 +49,8 @@ internal class StationaryBreath(
     /** Makes the dragon curl its neck and look down while breathing. */
     override val sitting: Boolean get() = impact != null
 
+    override val launched: Boolean get() = impact != null
+
     override fun tick(dragon: EnderDragon): DragonAction? {
         ticks++
 

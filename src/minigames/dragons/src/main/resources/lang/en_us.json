@@ -27,5 +27,6 @@
   "shadow_demon.no_players": "There are no other players...",
   "fighter.trident": "Dragon Trident",
   "stat.times_targeted": "Targeted by dragons",
+  "stat.attacks_dodged": "Attacks dodged",
   "stat.dragons_scared_off": "Dragons scared off"
 }

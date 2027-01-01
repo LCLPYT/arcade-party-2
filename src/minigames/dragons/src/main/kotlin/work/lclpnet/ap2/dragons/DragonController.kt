@@ -15,15 +15,19 @@ import work.lclpnet.ap2.dragons.action.DragonAction
 import work.lclpnet.ap2.dragons.action.DragonActionSelector
 import work.lclpnet.ap2.dragons.action.DragonContext
 import work.lclpnet.ap2.dragons.action.TargetingAction
+import work.lclpnet.ap2.ext.inWholeTicks
 import work.lclpnet.ap2.ext.mc.setAttribute
 import work.lclpnet.ap2.ext.mc.setBlock
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.gaco.ds.BlockBox
 import work.lclpnet.kibu.hook.util.PositionRotation
 import java.util.*
+import kotlin.time.Duration.Companion.seconds
 
 /** Vanilla dragons hit everything within 4 blocks around their wings. */
 private const val ATTACK_RANGE_SCALE = 0.25
+
+private val DODGE_GRACE_DURATION = 3.seconds
 
 class DragonController(
     private val level: ServerLevel,
@@ -33,6 +37,7 @@ class DragonController(
     mapBounds: BlockBox?,
     isHidden: (ServerPlayer) -> Boolean = { false },
     onTargeted: (ServerPlayer) -> Unit = {},
+    onDodged: (ServerPlayer) -> Unit = {},
 ) {
     private val breath = DragonBreath(level, random)
     private val dragons = mutableListOf<ManagedDragon>()
@@ -41,6 +46,10 @@ class DragonController(
     private val context = DragonContext(level, random, orbit, breath, participants, mapBounds, isHidden)
     private val selector = DragonActionSelector(context, onTargeted) { dragons.map { it.action } }
     private val attracted = AttractedAction(attractors)
+
+    private val dodges = DodgeTracker<EnderDragon, ServerPlayer>(DODGE_GRACE_DURATION.inWholeTicks.toInt()) { player ->
+        if (participants.isParticipating(player)) onDodged(player)
+    }
 
     val dragonCount: Int get() = dragons.size
 
@@ -84,18 +93,27 @@ class DragonController(
         if ((managed.action as? TargetingAction)?.target != target) return false
 
         managed.action = circle()
+        dodges.cancel(dragon)
 
         return true
     }
 
+    fun onPlayerHurt(dragon: EnderDragon, player: ServerPlayer) {
+        dodges.hit(dragon, player)
+    }
+
     fun tick() {
         dragons.forEach { finishDying(it.entity) }
-        dragons.removeIf { it.entity.isRemoved || it.entity.isDeadOrDying }
+        removeDeadDragons()
 
         for (dragon in dragons) {
             val entity = dragon.entity
 
+            val previous = dragon.action
+
             dragon.action = nextAction(dragon)
+            trackDodge(entity, previous, dragon.action)
+
             entity.asManaged().`ap2$setFlyTarget`(dragon.action.flyTarget(entity))
 
             dragon.action.steer(entity)
@@ -103,6 +121,7 @@ class DragonController(
         }
 
         breath.tick()
+        dodges.tick()
 
         dragons.forEach { destroyBlocks(it) }
     }
@@ -111,6 +130,30 @@ class DragonController(
         if (attractors.isNotEmpty()) return attracted
 
         return dragon.action.tick(dragon.entity) ?: circle()
+    }
+
+    private fun trackDodge(dragon: EnderDragon, previous: DragonAction, next: DragonAction) {
+        val attack = previous as? TargetingAction
+
+        when {
+            // attacks can consist of multiple actions
+            next is TargetingAction -> if (attack == null) dodges.start(dragon, next.target)
+            attack == null -> return
+            attack.launched && next !== attracted -> dodges.finish(dragon)
+            else -> dodges.cancel(dragon)
+        }
+    }
+
+    private fun removeDeadDragons() {
+        dragons.removeIf { dragon ->
+            val dead = dragon.entity.isRemoved || dragon.entity.isDeadOrDying
+
+            if (dead && dragon.action is TargetingAction) {
+                dodges.cancel(dragon.entity)
+            }
+
+            dead
+        }
     }
 
     private fun circle(): DragonAction = CirclingAction(context, selector::next)

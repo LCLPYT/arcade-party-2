@@ -27,5 +27,6 @@
   "shadow_demon.no_players": "Es gibt keine anderen Spieler...",
   "fighter.trident": "Drachendreizack",
   "stat.times_targeted": "Von Drachen anvisiert",
+  "stat.attacks_dodged": "Angriffen ausgewichen",
   "stat.dragons_scared_off": "Drachen verjagt"
 }
