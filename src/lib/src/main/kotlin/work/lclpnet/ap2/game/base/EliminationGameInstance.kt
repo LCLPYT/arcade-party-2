@@ -205,8 +205,7 @@ abstract class EliminationGameInstance(
     /**
      * Enables tracking of the time each player survives, in whole seconds.
      *
-     *
-     * The timer starts when the game begins (right before [.go] is called) and stops for a player
+     * The timer starts when the game begins (right before [go] is called) and stops for a player
      * the moment they are eliminated. Players that are still alive when the game ends are credited with the
      * full duration they survived.
      *
@@ -217,6 +216,9 @@ abstract class EliminationGameInstance(
 
         winManager.addListener {
             recordRemainingSurvivalTime()
+
+            // the survival time already has its own stat section, don't repeat it in the ranking
+            if (survivalTimeDetail) stats?.showRankingDetails = false
         }
     }
 
