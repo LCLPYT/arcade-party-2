@@ -36,12 +36,12 @@ metafile = true
 
 [[files]]
 file = "mods/gaco.pw.toml"
-hash = "db578ba835850559ad48b2618f357985c26ea9a7d4044b07aa106c334d504fee"
+hash = "2cbe4a202410d49cbfcce0ef294abeb318d5c53579152870063379ec8f80e2bb"
 metafile = true
 
 [[files]]
 file = "mods/kibu-physics.pw.toml"
-hash = "a18a43c3d9e1b64ab1d241653e00069646fae1e159558e37e84f45c329586a41"
+hash = "57667f7706472ba22eed351fdb954fd036c0acd8c174419be728d34cdbcb80d3"
 metafile = true
 
 [[files]]

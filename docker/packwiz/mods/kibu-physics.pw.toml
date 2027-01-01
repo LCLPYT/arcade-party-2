@@ -1,15 +1,15 @@
 name = "kibu-physics"
-filename = "kibu-physics-0.2.0+26.4.jar"
+filename = "kibu-physics-0.2.1+26.4.jar"
 side = "both"
 
 [download]
-url = "https://github.com/LCLPYT/kibu-physics/releases/download/0.2.0%2B26.4/kibu-physics-0.2.0%2B26.4.jar"
+url = "https://github.com/LCLPYT/kibu-physics/releases/download/0.2.1%2B26.4/kibu-physics-0.2.1%2B26.4.jar"
 hash-format = "sha256"
-hash = "9033228962d71fe0aaf5e50a346b320bb4f9f3b363998704a4e5bc8a0ad9fccd"
+hash = "11f284e8ff84eb95f9adae289851c9c9f64d86830427322003fbc549beb2ce7f"
 
 [update]
 [update.github]
 branch = "26.4"
 regex = "^.+(?<!-api|-dev|-dev-preshadow|-sources)\\.jar$"
 slug = "LCLPYT/kibu-physics"
-tag = "0.2.0+26.4"
+tag = "0.2.1+26.4"
