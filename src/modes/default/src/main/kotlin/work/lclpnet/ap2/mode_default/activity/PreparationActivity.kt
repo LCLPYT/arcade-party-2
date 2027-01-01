@@ -1,5 +1,6 @@
 package work.lclpnet.ap2.mode_default.activity
 
+import io.ktor.http.content.TextContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +14,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.TextColor
 import net.minecraft.network.chat.numbers.StyledFormat
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -32,26 +34,25 @@ import work.lclpnet.activity.ComponentActivity
 import work.lclpnet.activity.component.ComponentBundle
 import work.lclpnet.activity.component.builtin.BossBarComponent
 import work.lclpnet.activity.component.builtin.BuiltinComponents
+import work.lclpnet.activity.component.builtin.BuiltinComponents.SCHEDULER
 import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.api.base.GameStartContext
 import work.lclpnet.ap2.api.music.SongWrapper
 import work.lclpnet.ap2.api.music.WeightedSong
+import work.lclpnet.ap2.ext.inWholeTicks
 import work.lclpnet.ap2.ext.mc.isOf
 import work.lclpnet.ap2.ext.mc.playNotifySound
+import work.lclpnet.ap2.ext.ticks
 import work.lclpnet.ap2.game.GameType
 import work.lclpnet.ap2.game.MiniGame
+import work.lclpnet.ap2.game.util.PlayerUtil
 import work.lclpnet.ap2.impl.activity.ArcadePartyComponents
 import work.lclpnet.ap2.impl.base.GameQueue
 import work.lclpnet.ap2.impl.data.DataManager
-import work.lclpnet.ap2.impl.map.MapException
-import work.lclpnet.ap2.impl.map.MapFacade
-import work.lclpnet.ap2.impl.map.MapUtil
-import work.lclpnet.ap2.impl.map.getList
-import work.lclpnet.ap2.impl.map.getNumber
-import work.lclpnet.ap2.impl.map.levelId
-import work.lclpnet.ap2.impl.map.optDouble
-import work.lclpnet.ap2.impl.map.optMap
+import work.lclpnet.ap2.impl.map.*
 import work.lclpnet.ap2.impl.music.MusicHelper
+import work.lclpnet.ap2.impl.util.ColorUtil
+import work.lclpnet.ap2.impl.util.Fireworks
 import work.lclpnet.ap2.impl.util.IconMaker
 import work.lclpnet.ap2.impl.util.title.AnimatedTitle
 import work.lclpnet.ap2.impl.util.title.NextGameTitleAnimation
@@ -71,6 +72,7 @@ import work.lclpnet.gaco.scene.`object`.TranslatedTextDisplayObject
 import work.lclpnet.game.api.LevelOptions
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.game.map.GameMapRef
+import work.lclpnet.game.map.spawnPosition
 import work.lclpnet.game.util.BossBarTimer
 import work.lclpnet.game.util.ProtectorComponent
 import work.lclpnet.kibu.hook.HookRegistrar
@@ -80,22 +82,31 @@ import work.lclpnet.kibu.scheduler.Ticks
 import work.lclpnet.kibu.scheduler.api.RunningTask
 import work.lclpnet.kibu.scheduler.api.TaskHandle
 import work.lclpnet.kibu.scheduler.api.TaskScheduler
+import work.lclpnet.kibu.title.Title
 import work.lclpnet.kibu.translate.Translations
 import work.lclpnet.kibu.translate.text.FormatWrapper
 import java.lang.Runnable
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 
 private val GAME_ANNOUNCE_DELAY = Ticks.seconds(3)
 private val PREPARATION_TIME = Ticks.seconds(18)
 private val GAME_SONG_ID = ApConstants.identifier("game/ap2_game")
+private val INTRO_SONG_ID = ApConstants.identifier("game/ap2_start")
 
-class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
+class PreparationActivity(
+    private val args: ApBaseArgs,
+    private val intro: Boolean = false,
+    ) : ComponentActivity(
     args.miniGameArgs.server,
     args.miniGameArgs.logger
 ), Skippable, GameStartContext {
 
+    private val random = Random(Clock.System.now().toEpochMilliseconds())
     private var gameChooser: OptionChooser<MiniGame>? = null
     private var mapChooser: OptionChooser<GameMapRef>? = null
     private val activityConfigurator: BaseActivityConfigurator = BaseActivityConfigurator(this, args)
@@ -106,21 +117,22 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     private var taskHandle: TaskHandle? = null
     private var bossBarTimer: BossBarTimer? = null
     private var animatedTitle: AnimatedTitle? = null
-    private var song: SongWrapper? = null
+    private var playingSong: SongWrapper? = null
     private var onScoreUpdate: Runnable? = null
     private val scope = CoroutineScope(MinecraftDispatcher(args.miniGameArgs.server) + SupervisorJob())
-    private var world: ServerLevel? = null
-    private var map: GameMap? = null
+    private lateinit var level: ServerLevel
+    private lateinit var map: GameMap
     private var dynamicEntityManager: DynamicEntityManager? = null
     private var gameQueueDisplays = mutableListOf<Object3d>()
     private var nextGameSong: WeightedSong? = null
+    private var introSong: WeightedSong? = null
     private var teamGamesAllowed = true
 
     override val participants: Set<ServerPlayer>
         get() = args.playerManager.asSet
 
     override fun registerComponents(componentBundle: ComponentBundle) {
-        componentBundle.add(BuiltinComponents.SCHEDULER)
+        componentBundle.add(SCHEDULER)
             .add(BuiltinComponents.BOSS_BAR)
             .add(BuiltinComponents.HOOKS)
             .add(BuiltinComponents.COMMANDS)
@@ -162,7 +174,20 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     }
 
     private suspend fun loadAssets() {
-        nextGameSong = args.miniGameArgs.songManager.getSong(GAME_SONG_ID)
+        val nextGameSong = scope.async {
+            args.miniGameArgs.songManager.getSong(GAME_SONG_ID)
+        }
+
+        val introSong = scope.async {
+            if (intro) {
+                args.miniGameArgs.songManager.getSong(INTRO_SONG_ID)
+            } else {
+                null
+            }
+        }
+
+        this.nextGameSong = nextGameSong.await()
+        this.introSong = introSong.await()
     }
 
     override fun stop() {
@@ -179,8 +204,8 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         super.stop()
     }
 
-    private fun onReady(world: ServerLevel, map: GameMap) {
-        this.world = world
+    private fun onReady(level: ServerLevel, map: GameMap) {
+        this.level = level
         this.map = map
 
         val mapFacade: MapFacade = args.miniGameArgs.mapFacade
@@ -212,20 +237,31 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         activityConfigurator.resetPlayers()
         activityConfigurator.configureHooks()
 
-        world.waypointManager.breakAllConnections()
+        level.waypointManager.breakAllConnections()
 
         val hooks = component(BuiltinComponents.HOOKS).hooks()
-        val scheduler = component(BuiltinComponents.SCHEDULER).scheduler()
+        val scheduler = component(SCHEDULER).scheduler()
 
-        dynamicEntityManager = DynamicEntityManager(world)
+        dynamicEntityManager = DynamicEntityManager(level)
         dynamicEntityManager!!.init(scheduler, hooks)
 
         setupAdminItems(hooks)
         setupSettingsMenu(hooks)
 
-        showLeaderboard()
-        displayGameQueue()
-        prepareNextMiniGame()
+        if (intro) {
+            val delay = PlayerUtil.getLoadingDelay(players.count()) - 3.seconds
+
+            scheduler.timeout(delay.inWholeTicks) { ->
+                when (val song = introSong) {
+                    is WeightedSong -> startSong(song, 1.0f) {
+                        beginIntro(it)
+                    }
+                    else -> beginIntro(null)
+                }
+            }
+        } else {
+            beginRegular()
+        }
 
         val commandRegistrar = component(BuiltinComponents.COMMANDS).commands()
 
@@ -238,6 +274,93 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         }.register(commandRegistrar)
 
         args.forceGameCommand.gameEnforcer = { miniGame -> forceGame(miniGame) }
+    }
+
+    private fun beginRegular() {
+        showLeaderboard()
+        displayGameQueue()
+        prepareNextMiniGame()
+    }
+
+    private fun beginIntro(songHandle: SongWrapper?) {
+        val scheduler = component(SCHEDULER).scheduler()
+        val translations = args.miniGameArgs.translations
+
+        val duration = 10.seconds
+
+        fun completeIntro() {
+            for (player in players) {
+                Title.get(player).title(Component.empty(), Component.empty())
+            }
+
+            beginRegular()
+        }
+
+        fun startFireworkAndTitle(): TaskHandle {
+            val fireworks = Fireworks(level, map.spawnPosition, 30.0, random)
+
+            val fireworksHandle = fireworks.startFireworks(
+                scheduler,
+                duration = duration,
+                minDelay = 3.ticks,
+                maxDelay = 8.ticks,
+            )
+
+            val colorCycleDuration = 3.seconds
+            val title = translations.translateText("game.ap2.title")
+            var time = 0
+
+            val titleTask = scheduler.interval(1) { task ->
+                val t = time++
+
+                val hue = time / colorCycleDuration.inWholeTicks.toFloat() * 360
+                val color = ColorUtil.hsvToRgb(hue, 1f, 1f)
+
+                title.withColor(color).acceptEach(players) { player, text ->
+                    Title.get(player).title(text, Component.empty(), 0, 20, 10)
+                }
+
+                if (t >= duration.inWholeTicks) {
+                    task.cancel()
+                }
+            }.whenComplete {
+                fireworksHandle.stop()
+
+                if (songHandle == null) {
+                    completeIntro()
+                }
+            }
+
+            return titleTask
+        }
+
+        translations.translateText("ap2.intro.welcome").withColor(TextColor.GRAY).sendTo(players)
+
+        if (songHandle != null) {
+            scheduler.timeout(47) { ->
+                val titleTask = startFireworkAndTitle()
+
+                songHandle.whenDone {
+                    titleTask.cancel()
+                    completeIntro()
+                }
+            }
+        } else {
+            startFireworkAndTitle()
+        }
+    }
+
+    private fun startSong(
+        song: WeightedSong,
+        volume: Float,
+        then: (SongWrapper?) -> Unit = {},
+    ) = scope.launch {
+        val song = MusicHelper.playSong(song, volume, players, server, args.sharedSongCache, logger)
+
+        playingSong?.stop()
+        playingSong = song
+
+        then(song)
     }
 
     private fun restartActivity() {
@@ -258,10 +381,10 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         displayGameQueue()
         startTimer().whenDone(::onTimerEnded)
 
-        taskHandle = component(BuiltinComponents.SCHEDULER).scheduler()
+        taskHandle = component(SCHEDULER).scheduler()
             .interval(1, ::tick)
 
-        for (player in PlayerLookup.all(server)) {
+        for (player in players) {
             giveAdminItems(player)
         }
     }
@@ -277,7 +400,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
 
         scoreboard.addVirtualObjective(leaderboard)
 
-        for (player in PlayerLookup.all(server)) {
+        for (player in players) {
             leaderboard.add(player)
         }
 
@@ -304,13 +427,13 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     }
 
     private fun displayGameQueue() {
-        val gameQueue = map!!.properties.optMap("game-queue") ?: return
+        val gameQueue = map.properties.optMap("game-queue") ?: return
 
         val pos = MapUtil.readVec3d(gameQueue.getList("pos"))
         val height = max(1.0, gameQueue.getNumber("height").toDouble())
         val yaw = Math.toRadians(gameQueue.optDouble("yaw", 0.0) + 90f)
 
-        val scene = Scene(MixedMountContext(world, dynamicEntityManager))
+        val scene = Scene(MixedMountContext(level, dynamicEntityManager))
 
         val translations = args.miniGameArgs.translations
 
@@ -465,7 +588,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
                 // "The next game will be %s"
                 args.miniGameArgs.translations.translateText("ap2.prepare.next_game")
                     .withStyle(ChatFormatting.GRAY)
-                    .sendTo(PlayerLookup.all(server))
+                    .sendTo(players)
             } else if (t == GAME_ANNOUNCE_DELAY) {
                 announceNextGame()
             }
@@ -476,7 +599,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
 
     private fun startTimer(): BossBarTimer {
         val bossBars: BossBarComponent = component(BuiltinComponents.BOSS_BAR)
-        val scheduler = component(BuiltinComponents.SCHEDULER).scheduler()
+        val scheduler = component(SCHEDULER).scheduler()
 
         val translations = args.miniGameArgs.translations
 
@@ -487,7 +610,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             .withDurationTicks(PREPARATION_TIME)
             .build()
 
-        bossBarTimer.addPlayers(PlayerLookup.all(server))
+        bossBarTimer.addPlayers(players)
 
         bossBarTimer.start(bossBars, scheduler)
 
@@ -526,8 +649,8 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             animatedTitle!!.stop()
         }
 
-        if (song != null) {
-            song!!.stop()
+        if (playingSong != null) {
+            playingSong!!.stop()
         }
 
         try {
@@ -606,7 +729,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         val container: ApMiniGameArgs = args.miniGameArgs
         val translations: Translations = container.translations
         val logger: Logger = container.logger
-        val scheduler: TaskScheduler? = component(BuiltinComponents.SCHEDULER).scheduler()
+        val scheduler: TaskScheduler? = component(SCHEDULER).scheduler()
         val dataManager: DataManager = container.dataManager
 
         val nextGameSong = this.nextGameSong
@@ -629,7 +752,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
 
         val author = dataManager.string(miniGame!!.author)
 
-        val players = PlayerLookup.all(server)
+        val players = players
 
         for (player in players) {
             player.sendSystemMessage(separator)
@@ -667,9 +790,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         animatedTitle!!.start(scheduler, 2)
 
         if (nextGameSong != null && !players.isEmpty()) {
-            scope.launch {
-                song = MusicHelper.playSong(nextGameSong, 0.4f, players, server, args.sharedSongCache, logger)
-            }
+            startSong(nextGameSong, 0.4f)
         }
     }
 
@@ -696,7 +817,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
         val msg =
             translations.translateText("ap2.prepare.game_cannot_be_played", gameTitle).withStyle(ChatFormatting.RED)
 
-        msg.acceptEach(PlayerLookup.all(server)) { player, text ->
+        msg.acceptEach(players) { player, text ->
             player.sendSystemMessage(text)
             player.playNotifySound(SoundEvents.WITHER_HURT, SoundSource.PLAYERS, 0.4f, 0.9f)
         }
@@ -712,7 +833,7 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
     private fun setupAdminItems(hooks: HookRegistrar) {
         val server = getServer()
 
-        for (player in PlayerLookup.all(server)) {
+        for (player in players) {
             giveAdminItems(player)
         }
 
@@ -836,6 +957,8 @@ class PreparationActivity(private val args: ApBaseArgs) : ComponentActivity(
             mapChooser?.open(player, maps)
         }
     }
+
+    private val players get() = PlayerLookup.all(server)
 }
 
 /** Opens the level that is used in between mini-games. */

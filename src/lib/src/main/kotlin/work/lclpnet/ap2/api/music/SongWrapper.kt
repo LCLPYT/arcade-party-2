@@ -1,6 +1,8 @@
 package work.lclpnet.ap2.api.music
 
-fun interface SongWrapper {
+interface SongWrapper {
 
     fun stop()
+
+    fun whenDone(action: () -> Unit)
 }
