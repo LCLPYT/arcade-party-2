@@ -25,5 +25,6 @@
   "shadow_demon.lost": "Dein Schatten hat das Spiel verlassen. Wähle einen neuen.",
   "shadow_demon.died_with_shadow": "%s ist an seinem Schatten %s gestorben",
   "shadow_demon.no_players": "Es gibt keine anderen Spieler...",
-  "fighter.trident": "Drachendreizack"
+  "fighter.trident": "Drachendreizack",
+  "stat.times_targeted": "Von Drachen anvisiert"
 }

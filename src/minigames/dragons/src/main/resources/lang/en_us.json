@@ -25,5 +25,6 @@
   "shadow_demon.lost": "Your shadow has left the game. Choose a new one.",
   "shadow_demon.died_with_shadow": "%s died by their shadow %s",
   "shadow_demon.no_players": "There are no other players...",
-  "fighter.trident": "Dragon Trident"
+  "fighter.trident": "Dragon Trident",
+  "stat.times_targeted": "Targeted by dragons"
 }

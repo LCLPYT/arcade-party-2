@@ -7,6 +7,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.level.gamerules.GameRules
 import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
 import work.lclpnet.ap2.api.stats.CommonStats.TimeSurvived
+import work.lclpnet.ap2.api.stats.Stat
 import work.lclpnet.ap2.dragons.kit.*
 import work.lclpnet.ap2.ext.*
 import work.lclpnet.ap2.game.MiniGameHandle
@@ -28,6 +29,8 @@ import work.lclpnet.kibu.translate.text.TranslatedText
 import java.util.*
 import kotlin.time.Duration.Companion.seconds
 
+val TimesTargeted = Stat("times_targeted", 0)
+
 class DragonsInstance(
     gameHandle: MiniGameHandle,
     level: ServerLevel,
@@ -46,6 +49,10 @@ class DragonsInstance(
     private val vanishManager = VanishManager.setup(gameHandle)
     private val skinManager = SkinManager.setup(gameHandle)
 
+    val stats = useFFAStats(winManager, listOf(
+        TimeSurvived, TimesTargeted, DistanceMoved
+    ))
+
     val dragonController = DragonController(
         level,
         random,
@@ -53,6 +60,7 @@ class DragonsInstance(
         players(),
         schema.mapBounds,
         isHidden = vanishManager::isVanished,
+        onTargeted = { player -> stats.increment(player, TimesTargeted) },
     )
 
     val kitHandler = KitHandler.create(gameHandle, level) { kitHandle ->
@@ -65,10 +73,6 @@ class DragonsInstance(
             ShadowDemonKit(kitHandle, skinManager, players()),
         )
     }
-
-    val stats = useFFAStats(winManager, listOf(
-        DistanceMoved, TimeSurvived
-    ))
 
     private val ninjaKit: NinjaKit = kitHandler.manager.get()
     private val fighterKit: FighterKit = kitHandler.manager.get()

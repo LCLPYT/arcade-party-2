@@ -13,6 +13,7 @@ private const val DESTROY_MAP_CHANCE = 0.2f
 
 internal class DragonActionSelector(
     private val context: DragonContext,
+    private val onTargeted: (ServerPlayer) -> Unit,
     /** Provides the current actions of all dragons. */
     private val currentActions: () -> List<DragonAction>,
 ) {
@@ -26,7 +27,13 @@ internal class DragonActionSelector(
     }
 
     /** @return A random action, or null if the chosen action is not possible right now. */
-    fun next(): DragonAction? = actions.getRandomElement(context.random)?.invoke()
+    fun next(): DragonAction? {
+        val action = actions.getRandomElement(context.random)?.invoke()
+
+        if (action is TargetingAction) onTargeted(action.target)
+
+        return action
+    }
 
     /** Picks a random player, preferring those who aren't already being attacked by another dragon. */
     private fun findAttackTarget(): ServerPlayer? {

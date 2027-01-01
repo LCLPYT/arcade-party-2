@@ -32,13 +32,14 @@ class DragonController(
     private val participants: Participants,
     mapBounds: BlockBox?,
     isHidden: (ServerPlayer) -> Boolean = { false },
+    onTargeted: (ServerPlayer) -> Unit = {},
 ) {
     private val breath = DragonBreath(level, random)
     private val dragons = mutableListOf<ManagedDragon>()
     private val attractors = mutableListOf<Attractor>()
 
     private val context = DragonContext(level, random, orbit, breath, participants, mapBounds, isHidden)
-    private val selector = DragonActionSelector(context) { dragons.map { it.action } }
+    private val selector = DragonActionSelector(context, onTargeted) { dragons.map { it.action } }
     private val attracted = AttractedAction(attractors)
 
     val dragonCount: Int get() = dragons.size
