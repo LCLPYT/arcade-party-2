@@ -26,7 +26,8 @@ class PandaManager(
     private val world: ServerLevel,
     private val participants: Participants
 ) {
-    private val pandas = HashSet<Panda>()
+    val activePandas: Set<Panda>
+        field = HashSet<Panda>()
     private var imagesByGene: Map<Panda.Gene, List<Int>>? = null
     private var current: Panda.Gene? = null
     private var currentMapId = -1
@@ -69,7 +70,7 @@ class PandaManager(
         for (i in 0 until PANDA_COUNT) {
             val pos = randomPosition()
             val panda = Panda(EntityTypes.PANDA, world)
-            pandas.add(panda)
+            activePandas.add(panda)
 
             val searched = i > PANDA_COUNT - remain - 1 || (remain > 0 && random.nextFloat() < chance)
             val gene = if (searched) {
@@ -90,9 +91,11 @@ class PandaManager(
     private fun randomPosition(): Vec3 = spawns[random.nextInt(spawns.size)]
 
     private fun clear() {
-        for (panda in pandas) {
+        for (panda in activePandas) {
             panda.discard()
         }
+
+        activePandas.clear()
     }
 
     fun isSearchedPanda(panda: Panda): Boolean = panda.mainGene == current
@@ -102,7 +105,7 @@ class PandaManager(
 
     @Synchronized
     fun setFound() {
-        for (panda in pandas) {
+        for (panda in activePandas) {
             if (isSearchedPanda(panda)) {
                 panda.setGlowingTag(true)
             }
@@ -139,7 +142,7 @@ class PandaManager(
         imagesByGene = result
     }
 
-    fun getSearchedPandaPositions(): List<Vec3> = pandas
+    fun getSearchedPandaPositions(): List<Vec3> = activePandas
         .filter { isSearchedPanda(it) }
         .map { it.position() }
 
