@@ -12,4 +12,9 @@ kotlin {
 dependencies {
     implementation(libs.json.config4j)
     implementation(libs.translations4j)
+
+    testImplementation(libs.mockito.core)
+
+    testRuntimeOnly(libs.mg.lobby)
+    testRuntimeOnly(libs.modrinth.sqlite.jdbc)
 }

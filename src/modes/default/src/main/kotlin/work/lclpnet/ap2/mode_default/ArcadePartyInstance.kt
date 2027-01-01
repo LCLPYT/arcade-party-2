@@ -178,7 +178,9 @@ class ArcadePartyInstance(
             viewDistanceManager = viewDistanceManager,
         )
 
-        val preparation = PreparationActivity(args)
+        val intro = !ApConstants.DEVELOPMENT
+
+        val preparation = PreparationActivity(args, playIntro = intro)
 
         environment.switchRootActivity(preparation)
     }

@@ -15,31 +15,33 @@ import net.minecraft.sounds.SoundSource
 import work.lclpnet.activity.ComponentActivity
 import work.lclpnet.activity.component.ComponentBundle
 import work.lclpnet.activity.component.builtin.BuiltinComponents
-import work.lclpnet.ap2.api.util.action.Action
 import work.lclpnet.ap2.ext.inWholeTicks
+import work.lclpnet.ap2.ext.ticks
 import work.lclpnet.ap2.game.data.type.PlayerRef
 import work.lclpnet.ap2.game.util.Announcer
 import work.lclpnet.ap2.game.util.PlayerUtil
 import work.lclpnet.ap2.game.util.ResultAnnouncement
 import work.lclpnet.ap2.impl.util.Fireworks
 import work.lclpnet.ap2.impl.util.SoundHelper
+import work.lclpnet.ap2.mode_default.activity.preparation.openPreparationMap
 import work.lclpnet.ap2.mode_default.util.ApBaseArgs
 import work.lclpnet.ap2.mode_default.util.BaseActivityConfigurator
 import work.lclpnet.ap2.util.MinecraftDispatcher
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.game.map.spawnPosition
 import work.lclpnet.game.util.ProtectorComponent
-import work.lclpnet.kibu.scheduler.Ticks
 import work.lclpnet.kibu.scheduler.api.Scheduler
 import work.lclpnet.kibu.title.Title
-import java.util.*
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
-private val WINNER_ANNOUNCE_DELAY_TICKS = Ticks.seconds(5)
-private val STATS_ANNOUNCE_DELAY_TICKS = Ticks.seconds(8)
-private val FIREWORKS_DURATION_TICKS = Ticks.seconds(15)
-private val FINAL_DELAY_TICKS = Ticks.seconds(10)
-private const val FIREWORKS_MIN_DELAY_TICKS = 3
-private const val FIREWORKS_MAX_DELAY_TICKS = 8
+private val WINNER_ANNOUNCE_DELAY = 5.seconds
+private val STATS_ANNOUNCE_DELAY = 8.seconds
+private val FIREWORKS_DURATION = 15.seconds
+private val FINAL_DELAY = 10.seconds
+private val FIREWORKS_MIN_DELAY = 3.ticks
+private val FIREWORKS_MAX_DELAY_TICKS = 8.ticks
 
 class WinActivity(
     private val args: ApBaseArgs
@@ -49,7 +51,7 @@ class WinActivity(
     private val announcer: Announcer
     private val translations = args.miniGameArgs.translations
     private val font = args.miniGameArgs.fontService
-    private val random = Random()
+    private val random = Random(Clock.System.now().toEpochMilliseconds())
     private lateinit var scheduler: Scheduler
     private lateinit var world: ServerLevel
     private lateinit var map: GameMap
@@ -112,10 +114,10 @@ class WinActivity(
     }
 
     private fun afterInitialDelay() {
-        announcer.withTimes(5, WINNER_ANNOUNCE_DELAY_TICKS - 40, 5)
+        announcer.withTimes(5, WINNER_ANNOUNCE_DELAY.inWholeTicks.toInt() - 40, 5)
             .announceSubtitle("ap2.awards.winner_decided")
 
-        scheduler.timeout(WINNER_ANNOUNCE_DELAY_TICKS) { ->
+        scheduler.timeout(WINNER_ANNOUNCE_DELAY.inWholeTicks) { ->
             announceWinner()
         }
     }
@@ -136,7 +138,7 @@ class WinActivity(
         SoundHelper.playSound(world, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 1f)
         SoundHelper.playSound(world, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE.value(), SoundSource.RECORDS, 0.8f, 0f)
 
-        beginFireworks().then { onFireworksOver() }
+        beginFireworks().whenDone { onFireworksOver() }
 
         scheduler.timeout(40) { ->
             for (player in players()) {
@@ -148,19 +150,19 @@ class WinActivity(
             }
         }
 
-        scheduler.timeout(STATS_ANNOUNCE_DELAY_TICKS) { ->
+        scheduler.timeout(STATS_ANNOUNCE_DELAY.inWholeTicks) { ->
             announceStats()
         }
     }
 
-    private fun beginFireworks(): Action<Runnable> {
+    private fun beginFireworks(): Fireworks.Handle {
         val spawn = map.spawnPosition
         val fireworks = Fireworks(world, spawn, 30.0, random)
 
-        return fireworks.start(
+        return fireworks.startFireworks(
             scheduler,
-            FIREWORKS_DURATION_TICKS,
-            FIREWORKS_MIN_DELAY_TICKS,
+            FIREWORKS_DURATION,
+            FIREWORKS_MIN_DELAY,
             FIREWORKS_MAX_DELAY_TICKS
         )
     }
@@ -190,7 +192,7 @@ class WinActivity(
     private fun onFireworksOver() {
         translations.translateText("ap2.awards.thanks").withStyle(ChatFormatting.GRAY).sendTo(players())
 
-        scheduler.timeout(FINAL_DELAY_TICKS) { ->
+        scheduler.timeout(FINAL_DELAY.inWholeTicks) { ->
             endGame()
         }
     }

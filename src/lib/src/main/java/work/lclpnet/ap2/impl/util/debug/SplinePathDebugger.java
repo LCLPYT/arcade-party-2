@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.impl.util.debug;
 
 import it.unimi.dsi.fastutil.objects.Object2IntFunction;
+import kotlin.random.PlatformRandomKt;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -126,7 +127,7 @@ public class SplinePathDebugger {
             int color = originalColor;
 
             if (color == -1) {
-                color = ColorUtil.getRandomHsvColor(random, random.nextFloat(110, 360));
+                color = ColorUtil.getRandomHsvColor(PlatformRandomKt.asKotlinRandom(random), random.nextFloat(110, 360));
             }
 
             Object3d obj = renderer.marker(pos, Blocks.CONCRETE.red().defaultBlockState(), color);

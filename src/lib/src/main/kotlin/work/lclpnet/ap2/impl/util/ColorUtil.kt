@@ -2,10 +2,9 @@ package work.lclpnet.ap2.impl.util
 
 import net.minecraft.world.item.DyeColor
 import work.lclpnet.ap2.ext.mc.textureDiffuseColor
-import java.util.*
-import java.util.function.ToDoubleFunction
 import kotlin.math.min
 import kotlin.math.roundToLong
+import kotlin.random.Random
 
 object ColorUtil {
     fun vividDyeColors(): List<DyeColor> = listOf(
@@ -126,13 +125,8 @@ object ColorUtil {
     }
 
     fun closestEntityDyeColor(rgb: Int): DyeColor {
-        return Arrays.stream(DyeColor.entries.toTypedArray())
-            .min(Comparator.comparingDouble(ToDoubleFunction { c ->
-                squaredDistance(
-                    c.textureDiffuseColor,
-                    rgb
-                )
-            }))
-            .orElseThrow()
+        return DyeColor.entries.minBy {
+            squaredDistance(it.textureDiffuseColor, rgb)
+        }
     }
 }

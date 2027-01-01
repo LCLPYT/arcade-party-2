@@ -80,6 +80,15 @@ object MusicHelper {
 
         val handle = Notica.getInstance(server).playSong(song.checkedSong, playbackOptions, startTick, players)
 
-        return SongWrapper { handle.stop() }
+        return object : SongWrapper {
+
+            override fun stop() {
+                handle.stop()
+            }
+
+            override fun whenDone(action: () -> Unit) {
+                handle.onDestroy { action() }
+            }
+        }
     }
 }
