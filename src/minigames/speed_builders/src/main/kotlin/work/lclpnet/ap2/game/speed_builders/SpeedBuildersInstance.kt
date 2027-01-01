@@ -72,7 +72,7 @@ class SpeedBuildersInstance(
     }
 
     override fun prepare() {
-        val aelosId = setup.getAelosId()
+        aelosId = setup.getAelosId()
 
         val fastMode = true
         val random = Random()
