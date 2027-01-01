@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.12.0](https://github.com/LCLPYT/arcade-party-2/compare/v0.11.0...v0.12.0) (2027-01-01)
+
+
+### Features
+
+* add dragons minigame ([#305](https://github.com/LCLPYT/arcade-party-2/issues/305)) ([e257552](https://github.com/LCLPYT/arcade-party-2/commit/e2575526380c86f5bd40627dff1a5288908a89fd))
+* **anvil_fall:** display survival time in results ([0da59be](https://github.com/LCLPYT/arcade-party-2/commit/0da59be1c922bd2cf971c6a0986b11fdaa5d0736))
+* **button_master:** apply astronaut skin for all players ([cf6c82c](https://github.com/LCLPYT/arcade-party-2/commit/cf6c82c28d2b9f65cbee8096631dda6e6b0f62cf))
+* **chicken_shooter:** change game icon to a chicken head ([bdea4dd](https://github.com/LCLPYT/arcade-party-2/commit/bdea4dda7936324cc0378022d5f7cb879bfded8c))
+* **king_of_the_hill:** count score every tick instead of every second ([6c92b4c](https://github.com/LCLPYT/arcade-party-2/commit/6c92b4cf4ddc3e88815f799dada0f90515fb9b7f))
+* **king_of_the_hill:** make goats always aggressive toward players ([593cc2b](https://github.com/LCLPYT/arcade-party-2/commit/593cc2b601047e227c6c3f3e98937df133b2f02b))
+* **king_of_the_hill:** reduce time from 2min 40s -&gt; 2min 10s ([8234e61](https://github.com/LCLPYT/arcade-party-2/commit/8234e61973d1fb411865aa6583b8c87c4b466f4a))
+* **panda_finder:** change game icon to a panda head ([6bae178](https://github.com/LCLPYT/arcade-party-2/commit/6bae178f691ce53b380ba27cd12feab47fb44a36))
+* **panda_finder:** make pandas always face the player when nearby ([8f4a7f2](https://github.com/LCLPYT/arcade-party-2/commit/8f4a7f2c141353c60028fced7437728debfe3a5d))
+* **red_light_green_light:** change game icon to a traffic light ([6d4a073](https://github.com/LCLPYT/arcade-party-2/commit/6d4a07377f200ef0204f00ab48b1d9caea7b3e2a))
+* show game icon and game title in server list ([79ca2dd](https://github.com/LCLPYT/arcade-party-2/commit/79ca2dda367b8f6680de1572d6f223426d102061))
+* **snowball_fight:** apply new freezing effect when out of combat ([7f5cd63](https://github.com/LCLPYT/arcade-party-2/commit/7f5cd63f5737568c804834de71503f6a40106f48))
+* **speed_builders:** make island explosion blocks physical bodies ([f87bbfa](https://github.com/LCLPYT/arcade-party-2/commit/f87bbfa816b842f51b5f58ba7d0eeb34797c95ed))
+* **treasure_hunter:** add trap chests ([ec2b971](https://github.com/LCLPYT/arcade-party-2/commit/ec2b97147506e6cd5cdf307288e79048dd1db800))
+
+
+### Bug Fixes
+
+* don't display survival time twice in stats display ([0445554](https://github.com/LCLPYT/arcade-party-2/commit/04455546092e1eea6ee53e63691a12711493771a))
+* **maze_scape:** show danger marks again after update to 26.4 ([93cfc7b](https://github.com/LCLPYT/arcade-party-2/commit/93cfc7b016b61496bec092c2dc1e1e0262cea8e9))
+* **panda_finder:** fix a bug in average panda spawn distance stat calculation ([a95d95a](https://github.com/LCLPYT/arcade-party-2/commit/a95d95addbbc431d185a2cff5aa3ca8873ce4f9d))
+* **quick-sg:** potions now spawn in chests again ([a15907b](https://github.com/LCLPYT/arcade-party-2/commit/a15907b2ef01b4118f3439e0f935e79cac7794a0))
+* **speed_builders:** fix potential crash when the projectile somehow doesn't hit the island ([bc24436](https://github.com/LCLPYT/arcade-party-2/commit/bc24436f99987210969f04974a27dccc42269af4))
+
 ## [0.11.0](https://github.com/LCLPYT/arcade-party-2/compare/v0.10.0...v0.11.0) (2026-12-26)
 
 
