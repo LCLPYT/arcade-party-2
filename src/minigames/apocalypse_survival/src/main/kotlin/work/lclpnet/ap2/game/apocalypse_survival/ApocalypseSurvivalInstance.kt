@@ -52,6 +52,7 @@ class ApocalypseSurvivalInstance(gameHandle: MiniGameHandle, level: ServerLevel,
         useTaskDisplay()
         useSmoothDeath()
         trackSurvivalTime(stats)
+        useSurvivalTimeDetail()
 
         val setup = AsSetup(map, level, random, targetManager)
         spawners = setup.readSpawners()
@@ -109,12 +110,6 @@ class ApocalypseSurvivalInstance(gameHandle: MiniGameHandle, level: ServerLevel,
 
     override fun participantRemoved(player: ServerPlayer) {
         targetManager.removeParticipant(player)
-
-        val translations = gameHandle.translations
-        val timeSurvived = time / 20
-        val duration = TimeHelper.formatTime(translations, timeSurvived)
-        val detail = translations.translateText("survived", duration)
-        data.add(player, detail)
 
         super.participantRemoved(player)
     }

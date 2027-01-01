@@ -71,6 +71,7 @@ class AnvilFallInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: Gam
         }
 
         trackSurvivalTime(stats)
+        useSurvivalTimeDetail()
 
         scanWorld()
 
