@@ -5,6 +5,7 @@ import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
+import work.lclpnet.ap2.mode_default.api.SkipResult
 import work.lclpnet.ap2.mode_default.api.Skippable
 import work.lclpnet.kibu.cmd.type.CommandRegistrar
 import work.lclpnet.kibu.cmd.type.KibuCommand
@@ -20,16 +21,10 @@ class SkipCommand(private val skippable: Skippable) : KibuCommand {
         .executes { ctx -> skip(ctx) }
 
     private fun skip(ctx: CommandContext<CommandSourceStack>): Int {
-        val source = ctx.getSource()
+        val result = skippable.skip()
 
-        if (skippable.isSkip) {
-            source.sendSystemMessage(Component.literal("Already skipped"))
-            return 0
-        }
+        ctx.getSource().sendSystemMessage(Component.literal(result.message))
 
-        skippable.isSkip = true
-        source.sendSystemMessage(Component.literal("Skipped the preparation phase"))
-
-        return 1
+        return if (result == SkipResult.ALREADY_SKIPPED) 0 else 1
     }
 }

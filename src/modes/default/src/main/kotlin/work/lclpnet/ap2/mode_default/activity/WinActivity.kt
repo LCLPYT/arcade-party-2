@@ -23,6 +23,7 @@ import work.lclpnet.ap2.game.util.PlayerUtil
 import work.lclpnet.ap2.game.util.ResultAnnouncement
 import work.lclpnet.ap2.impl.util.Fireworks
 import work.lclpnet.ap2.impl.util.SoundHelper
+import work.lclpnet.ap2.mode_default.activity.preparation.openPreparationMap
 import work.lclpnet.ap2.mode_default.util.ApBaseArgs
 import work.lclpnet.ap2.mode_default.util.BaseActivityConfigurator
 import work.lclpnet.ap2.util.MinecraftDispatcher
