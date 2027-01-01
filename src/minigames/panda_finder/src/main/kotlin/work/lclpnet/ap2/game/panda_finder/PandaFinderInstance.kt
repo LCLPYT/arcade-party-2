@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.ints.IntList
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
@@ -23,10 +24,12 @@ import net.minecraft.world.item.component.FireworkExplosion
 import net.minecraft.world.item.component.Fireworks
 import net.minecraft.world.scores.DisplaySlot
 import net.minecraft.world.scores.criteria.ObjectiveCriteria
+import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.api.stats.CommonStats
 import work.lclpnet.ap2.api.stats.Stat
 import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.ext.runAfter
+import work.lclpnet.ap2.ext.runEveryTick
 import work.lclpnet.ap2.game.MiniGameHandle
 import work.lclpnet.ap2.game.base.FFAGameInstance
 import work.lclpnet.ap2.game.data.IntScoreDataContainer
@@ -37,6 +40,7 @@ import work.lclpnet.ap2.game.util.useScoreboardStatsSync
 import work.lclpnet.ap2.impl.map.MapUtil
 import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.map.getMap
+import work.lclpnet.ap2.impl.util.ApRegistries
 import work.lclpnet.ap2.impl.util.bossbar.DynamicTranslatedPlayerBossBar
 import work.lclpnet.ap2.impl.util.world.BfsWorldScanner
 import work.lclpnet.ap2.impl.util.world.NotOccupiedBlockPredicate
@@ -67,6 +71,7 @@ class PandaFinderInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: G
     private val random = Random()
     private val spamManager = SpamManager()
     private lateinit var pandaManager: PandaManager
+    private lateinit var lookHandler: PandaLookHandler
     private lateinit var bossBar: DynamicTranslatedPlayerBossBar
     private val stats = useFFAStats(winManager, data, CommonStats.IntScore, listOf(
         PandasClicked, AvgSpawnDistance, CloseCalls, PandasStolen, PandasLost, Cooldowns
@@ -96,8 +101,13 @@ class PandaFinderInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: G
             InteractionResult.PASS
         }
 
+        lookHandler = PandaLookHandler(pandaManager, gameHandle.participants)
+        lookHandler.init(hooks)
+
         setupScoreboard()
         nextRound()
+
+        runEveryTick { lookHandler.tick() }
     }
 
     private fun setupScoreboard() {
@@ -120,6 +130,7 @@ class PandaFinderInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: G
         val round = ++this.round
 
         pandaManager.next()
+        lookHandler.reset()
 
         val pandaPositions = pandaManager.getSearchedPandaPositions()
 
