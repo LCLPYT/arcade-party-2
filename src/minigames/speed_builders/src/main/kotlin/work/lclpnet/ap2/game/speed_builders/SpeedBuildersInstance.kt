@@ -30,6 +30,8 @@ import work.lclpnet.ap2.game.util.useSurvivalMode
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.util.scoreboard.CustomScoreboardManager
 import work.lclpnet.ap2.util.useGameRules
+import work.lclpnet.gaco.scene.Scene
+import work.lclpnet.gaco.scene.ServerWorldMountContext
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.game.util.BossBarTimer
 import work.lclpnet.kibu.access.VelocityModifier
@@ -53,6 +55,7 @@ class SpeedBuildersInstance(
     val islands: Map<UUID, SbIsland>,
 ) : EliminationGameInstance(gameHandle, level, map) {
 
+    private val scene = Scene(ServerWorldMountContext(level))
     private val items = SbItems()
     private val announcer = useAnnouncer()
     private lateinit var destruction: SbDestruction
@@ -85,7 +88,9 @@ class SpeedBuildersInstance(
             this::onLastPlayerRemaining
         )
 
-        destruction = SbDestruction(level, random, aelosId)
+        destruction = SbDestruction(level, scene, random, aelosId)
+        scene.animate(1, gameHandle.rootScheduler)
+
         level.gameRules.set(GameRules.BLOCK_DROPS, true, server)
 
         useGameRules {

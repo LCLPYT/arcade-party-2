@@ -2,18 +2,19 @@ package work.lclpnet.ap2.game.speed_builders.util
 
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.commands.arguments.EntityAnchorArgument
+import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
-import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.item.FallingBlockEntity
 import net.minecraft.world.entity.monster.breeze.Breeze
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.BreezeWindCharge
 import net.minecraft.world.level.Explosion
 import net.minecraft.world.level.ServerExplosion
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.RenderShape
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.gameevent.GameEvent
 import net.minecraft.world.phys.Vec3
 import work.lclpnet.ap2.core.mixin.ServerExplosionAccessor
@@ -21,16 +22,34 @@ import work.lclpnet.ap2.ext.mc.playNotifySound
 import work.lclpnet.ap2.game.speed_builders.data.SbIsland
 import work.lclpnet.ap2.impl.util.ParticleHelper
 import work.lclpnet.ap2.impl.util.SoundHelper
-import work.lclpnet.kibu.access.VelocityModifier
-import work.lclpnet.kibu.access.entity.FallingBlockAccess
+import work.lclpnet.ap2.impl.util.math.MathUtil.randomUnitVec3d
+import work.lclpnet.ap2.util.scene.PhysicsDebris
+import work.lclpnet.gaco.core.util.ThreadUtil.executeOn
+import work.lclpnet.gaco.scene.Scene
+import work.lclpnet.kibu.physics.impl.bullet.math.Convert.toBullet
+import work.lclpnet.kibu.physics.impl.bullet.thread.PhysicsThread
 import java.util.*
 
 private const val LAUNCHED_PERCENTAGE = 0.4f
+
+private const val MAX_DEBRIS = 300
+
+// speeds in blocks per second
+private const val DEBRIS_IMPACT_SPEED = 16.0
+private const val DEBRIS_OUTWARD_SPEED = 8.0
+private const val DEBRIS_MIN_SPEED_FACTOR = 0.6
+private const val DEBRIS_MAX_SPEED_FACTOR = 1.2
+private const val DEBRIS_ANGULAR_SPEED = 3.0
+private const val DEBRIS_MIN_REST_SECONDS = 0.5
+private const val DEBRIS_MAX_REST_SECONDS = 1.5
+
+private const val DEBRIS_MAX_AGE_SECONDS = 6.0
 
 fun getChargePos(aelos: Breeze): Vec3 = Vec3(aelos.x, aelos.getY(0.8), aelos.z)
 
 class SbDestruction(
     private val world: ServerLevel,
+    private val scene: Scene,
     private val random: Random,
     private val aelosId: UUID
 ) {
@@ -52,7 +71,7 @@ class SbDestruction(
         val dir = center.subtract(chargePos)
 
         val charge = BreezeWindCharge(aelos, world)
-        charge.shoot(dir.x, dir.y, dir.z, 0.9f, 0f)
+        charge.shoot(dir.x, dir.y, dir.z, 2.9f, 0f)
         charge.setPos(chargePos)
 
         world.addFreshEntity(charge)
@@ -79,6 +98,8 @@ class SbDestruction(
 
         val flags = Block.UPDATE_KNOWN_SHAPE or Block.UPDATE_CLIENTS or Block.UPDATE_SUPPRESS_DROPS
 
+        val debris = ArrayList<Pair<BlockPos, BlockState>>()
+
         for (pos in access.invokeCalculateExplodedPositions()) {
             if (!island.bounds.contains(pos)) continue
 
@@ -87,18 +108,42 @@ class SbDestruction(
 
             world.setBlock(pos, Blocks.AIR.defaultBlockState(), flags)
 
-            if (random.nextFloat() >= LAUNCHED_PERCENTAGE) continue
+            if (random.nextFloat() < LAUNCHED_PERCENTAGE && canBeDebris(state, pos)) {
+                debris.add(pos to state)
+            }
+        }
 
-            val fallingBlock = FallingBlockEntity(EntityTypes.FALLING_BLOCK, world)
-            fallingBlock.setPosRaw(pos.x + 0.5, pos.y.toDouble(), pos.z + 0.5)
-            fallingBlock.time = 1
-            FallingBlockAccess.setDropItem(fallingBlock, false)
-            FallingBlockAccess.setDestroyedOnLanding(fallingBlock, true)
-            FallingBlockAccess.setBlockState(fallingBlock, state)
+        debris.shuffle(random)
 
-            VelocityModifier.setVelocity(fallingBlock, dir)
+        for ([pos, state] in debris.take(MAX_DEBRIS)) {
+            spawnDebris(pos, state, impactPos, dir)
+        }
+    }
 
-            world.addFreshEntity(fallingBlock)
+    private fun canBeDebris(state: BlockState, pos: BlockPos): Boolean =
+        // blocks without a shape, such as fluids, cannot be represented by a rigid body
+        state.renderShape != RenderShape.INVISIBLE && !state.getShape(world, pos).isEmpty
+
+    private fun spawnDebris(blockPos: BlockPos, state: BlockState, impactPos: Vec3, dir: Vec3) {
+        val pos = Vec3.atCenterOf(blockPos)
+        val outward = pos.subtract(impactPos).normalize()
+
+        val velocity = dir.scale(DEBRIS_IMPACT_SPEED)
+            .add(outward.scale(DEBRIS_OUTWARD_SPEED))
+            .scale(random.nextDouble(DEBRIS_MIN_SPEED_FACTOR, DEBRIS_MAX_SPEED_FACTOR))
+
+        val angularVelocity = randomUnitVec3d(random).scale(DEBRIS_ANGULAR_SPEED)
+        val restSeconds = random.nextDouble(DEBRIS_MIN_REST_SECONDS, DEBRIS_MAX_REST_SECONDS)
+
+        executeOn(PhysicsThread.get(world)) {
+            val obj = PhysicsDebris(scene, state, world, restSeconds, DEBRIS_MAX_AGE_SECONDS)
+            obj.position.set(pos.x, pos.y, pos.z)
+
+            obj.rigidBody.setPhysicsLocation(toBullet(pos))
+            obj.rigidBody.setLinearVelocity(toBullet(velocity))
+            obj.rigidBody.setAngularVelocity(toBullet(angularVelocity))
+
+            scene.add(obj)
         }
     }
 
