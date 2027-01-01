@@ -50,7 +50,6 @@ import kotlin.time.Instant
 private val WORLD_BORDER_DELAY = Ticks.minutes(1)
 private val WORLD_BORDER_TIME = Ticks.minutes(1) + Ticks.seconds(20)
 private val COMBAT_IDLE_TICKS = Ticks.seconds(9)
-private val FREEZING_DURATION_TICKS = Ticks.seconds(5)
 private const val MAX_SNOWBALL_STACKS = 9
 private const val SNOWBALL_DAMAGE = 0.75f
 
@@ -152,7 +151,6 @@ class SnowballFightInstance(gameHandle: MiniGameHandle, level: ServerLevel, map:
             gameHandle.translations,
             participants,
             COMBAT_IDLE_TICKS,
-            FREEZING_DURATION_TICKS
         )
 
         freezingManager.onStartFreezing(::beginOutOfCombat)
