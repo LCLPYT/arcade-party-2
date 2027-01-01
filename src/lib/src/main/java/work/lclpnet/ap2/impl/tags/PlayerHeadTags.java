@@ -1,7 +1,7 @@
 package work.lclpnet.ap2.impl.tags;
 
 import net.minecraft.tags.TagKey;
-import work.lclpnet.ap2.api.util.heads.PlayerHead;
+import work.lclpnet.ap2.util.heads.PlayerHead;
 import work.lclpnet.ap2.impl.util.ApRegistries;
 
 import static work.lclpnet.ap2.ApConstants.identifier;

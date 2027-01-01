@@ -2,6 +2,7 @@ package work.lclpnet.ap2.game.kit
 
 import net.minecraft.ChatFormatting
 import net.minecraft.core.RegistryAccess
+import net.minecraft.core.component.DataComponentType
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
@@ -24,12 +25,14 @@ interface KitHandle {
     val registries: RegistryAccess
     val readView: KitReadView
 
+    fun mayUseItems(player: ServerPlayer): Boolean
+
     fun hasKitEquipped(player: ServerPlayer, kit: Kit): Boolean {
         return readView.hasKitEquipped(player, kit)
     }
 
     fun createKitIcon(kit: Kit, player: ServerPlayer): ItemStack {
-        val stack = kit.createItemStack(registries)
+        val stack = kit.createItemStack(registries, player)
 
         decorateItemStack(stack, kit, player, true)
 
@@ -37,7 +40,7 @@ interface KitHandle {
     }
 
     fun createItemStack(kit: Kit, player: ServerPlayer): ItemStack {
-        val stack = kit.createItemStack(registries)
+        val stack = kit.createItemStack(registries, player)
 
         decorateItemStack(stack, kit, player, false)
 
@@ -52,6 +55,7 @@ interface KitHandle {
 
         stack.set(
             DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT
+                .withHidden(DataComponents.POTION_CONTENTS, true)
                 .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true)
                 .withHidden(DataComponents.UNBREAKABLE, true)
                 .withHidden(DataComponents.ENCHANTMENTS, true)
@@ -59,7 +63,7 @@ interface KitHandle {
         )
 
         val descriptionPath = if (forIcon) "description" else "hint"
-        val descriptionKey = "game.${gameId.namespace}.${gameId.path}.kit.${kit.id()}.$descriptionPath"
+        val descriptionKey = "kit.${kit.id()}.$descriptionPath"
 
         if (!translations.translator.hasTranslation(translations.getLanguage(player), descriptionKey)) return
 
@@ -73,7 +77,7 @@ interface KitHandle {
         val loreToAdd = IconMaker.wrapText(description, 32)
         val newLore: MutableList<Component> = ArrayList(currentLore)
 
-        if (!currentLore.isEmpty()) {
+        if (currentLore.isNotEmpty()) {
             // newline between the lore
             newLore.add(Component.nullToEmpty(""))
         }
@@ -83,7 +87,6 @@ interface KitHandle {
         ItemStackUtil.setLore(stack, newLore)
     }
 
-    fun kitName(kit: Kit): TranslatedText {
-        return translations.translateText("game.${gameId.namespace}.${gameId.path}.kit.${kit.id()}")
-    }
+    fun kitName(kit: Kit): TranslatedText =
+        translations.translateText("kit.${kit.id()}")
 }

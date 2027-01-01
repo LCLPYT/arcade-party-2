@@ -3,6 +3,7 @@ package work.lclpnet.ap2.game.util
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import lombok.Getter
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.player.Input
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.GameType
 import net.minecraft.world.phys.Vec3
+import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.ext.ticks
 import work.lclpnet.ap2.game.player.PlayerManager
 import work.lclpnet.ap2.impl.util.effect.ApEffect
@@ -117,6 +119,7 @@ class PlayerUtil(
         VelocityModifier.setVelocity(player, Vec3.ZERO)
 
         PlayerReset.resetAttributes(player)
+        removeCustomAttributeModifiers(player)
 
         player.health = player.maxHealth
         player.removeVehicle()
@@ -148,6 +151,21 @@ class PlayerUtil(
         }
 
         combatControl.setStyle(player, defaultCombatStyle)
+    }
+
+    /**
+     * Removes attribute modifiers added by the mod.
+     * Others are managed by the game, e.g. those of equipped items, which would not be re-added.
+     */
+    private fun removeCustomAttributeModifiers(player: ServerPlayer) {
+        for (attribute in BuiltInRegistries.ATTRIBUTE.listElements()) {
+            val instance = player.getAttribute(attribute) ?: continue
+
+            instance.modifiers
+                .map { it.id }
+                .filter { it.namespace == ApConstants.ID }
+                .forEach { instance.removeModifier(it) }
+        }
     }
 
     fun resetToDefaults() {

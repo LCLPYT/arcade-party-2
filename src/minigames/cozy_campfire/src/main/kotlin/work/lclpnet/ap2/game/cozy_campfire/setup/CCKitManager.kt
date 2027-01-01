@@ -5,13 +5,14 @@ import net.minecraft.core.RegistryAccess
 import net.minecraft.core.component.DataComponents
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.TooltipDisplay
 import net.minecraft.world.item.equipment.trim.ArmorTrim
 import net.minecraft.world.item.equipment.trim.TrimMaterials
 import net.minecraft.world.item.equipment.trim.TrimPattern
+import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.game.cozy_campfire.TEAM_RED
 import work.lclpnet.ap2.game.team.TeamManager
 import work.lclpnet.ap2.impl.util.ItemHelper
@@ -44,16 +45,18 @@ class CCKitManager(
 
         val trimMaterial = ItemHelper.getTrimMaterial(registryManager, trimMaterialKey)
 
-        fun armorPiece(item: net.minecraft.world.item.Item): ItemStack {
+        fun armorPiece(item: Item): ItemStack {
             val stack = unbreakable(ItemStack(item))
             stack.set(DataComponents.TRIM, ArmorTrim(trimMaterial, trimPattern))
             stack.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.TRIM, true))
             return stack
         }
 
-        player.setItemSlot(EquipmentSlot.HEAD, armorPiece(Items.IRON_HELMET))
-        player.setItemSlot(EquipmentSlot.CHEST, armorPiece(Items.IRON_CHESTPLATE))
-        player.setItemSlot(EquipmentSlot.LEGS, armorPiece(Items.IRON_LEGGINGS))
-        player.setItemSlot(EquipmentSlot.FEET, armorPiece(Items.IRON_BOOTS))
+        player.equipArmor(
+            armorPiece(Items.IRON_HELMET),
+            armorPiece(Items.IRON_CHESTPLATE),
+            armorPiece(Items.IRON_LEGGINGS),
+            armorPiece(Items.IRON_BOOTS),
+        )
     }
 }

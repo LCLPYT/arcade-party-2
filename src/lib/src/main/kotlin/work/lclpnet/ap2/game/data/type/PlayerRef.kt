@@ -29,7 +29,7 @@ data class PlayerRef(val uuid: UUID, val name: String) : SubjectRef {
     override fun getNameFor(viewer: ServerPlayer): Component {
         return Component.empty()
             .append(
-                Component.`object`(PlayerSprite(ResolvableProfile.createUnresolved(uuid), true))
+                Component.`object`(PlayerSprite(profileFor(viewer), true))
                     .withStyle(ChatFormatting.WHITE)
             )
             .append(" ")
@@ -39,10 +39,15 @@ data class PlayerRef(val uuid: UUID, val name: String) : SubjectRef {
     override fun getIconStackFor(registryManager: RegistryAccess, viewer: ServerPlayer): ItemStack {
         val stack = ItemStack(Items.PLAYER_HEAD)
 
-        stack.set(DataComponents.PROFILE, ResolvableProfile.createUnresolved(uuid))
+        stack.set(DataComponents.PROFILE, profileFor(viewer))
 
         return stack
     }
+
+    private fun profileFor(viewer: ServerPlayer): ResolvableProfile =
+        viewer.level().server.playerList.getPlayer(uuid)
+            ?.let { ResolvableProfile.createResolved(it.gameProfile) }
+            ?: ResolvableProfile.createUnresolved(uuid)
 
     override val identifier: String
         get() = uuid.toString()

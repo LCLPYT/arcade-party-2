@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.CollisionContext
 import work.lclpnet.ap2.game.player.Participants
 import work.lclpnet.ap2.impl.util.RayCastUtil
+import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.gaco.core.api.Resolvable
 import work.lclpnet.gaco.dynamic_entities.DynamicEntity
 import work.lclpnet.gaco.dynamic_entities.DynamicEntityManager
@@ -73,7 +74,7 @@ class EggventureTutorial(
         }
     }
 
-    private fun startTutorial(player: ServerPlayer, variant: work.lclpnet.ap2.api.util.heads.PlayerHead) {
+    private fun startTutorial(player: ServerPlayer, variant: PlayerHead) {
         val uuid = player.uuid
         val text = translations.translateText(player, "find_sample").withStyle(ChatFormatting.GREEN)
 
@@ -91,7 +92,7 @@ class EggventureTutorial(
 
 private class TutorialEgg(
     scene: Scene,
-    variant: work.lclpnet.ap2.api.util.heads.PlayerHead,
+    variant: PlayerHead,
     private val playerRef: Resolvable<ServerPlayer>
 ) : ItemDisplayObject(scene, variant.createStack()), DynamicEntity, Animatable {
 

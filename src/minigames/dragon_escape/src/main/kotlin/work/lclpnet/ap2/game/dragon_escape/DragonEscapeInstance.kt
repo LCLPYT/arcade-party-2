@@ -4,13 +4,11 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
-import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.numbers.FixedFormat
 import net.minecraft.network.chat.numbers.StyledFormat
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.InteractionResult
 import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge
@@ -29,10 +27,13 @@ import work.lclpnet.ap2.game.data.OrderedDataContainer
 import work.lclpnet.ap2.game.data.Ordering
 import work.lclpnet.ap2.game.data.type.PlayerRef
 import work.lclpnet.ap2.game.dragon_escape.kit.EnderPearlKit
-import work.lclpnet.ap2.game.dragon_escape.kit.LeapKit
 import work.lclpnet.ap2.game.dragon_escape.kit.WindChargeKit
 import work.lclpnet.ap2.game.kit.KitHandler
-import work.lclpnet.ap2.game.util.*
+import work.lclpnet.ap2.game.kit.shared.LeapKit
+import work.lclpnet.ap2.game.util.GameStartSequence
+import work.lclpnet.ap2.game.util.PseudoElimination
+import work.lclpnet.ap2.game.util.useDataContainer
+import work.lclpnet.ap2.game.util.useOldCombat
 import work.lclpnet.ap2.impl.map.MapUtil
 import work.lclpnet.ap2.impl.map.getList
 import work.lclpnet.ap2.impl.map.getMap
@@ -40,7 +41,6 @@ import work.lclpnet.ap2.impl.map.optDouble
 import work.lclpnet.ap2.impl.util.Fireworks
 import work.lclpnet.ap2.impl.util.TimeHelper
 import work.lclpnet.ap2.impl.util.debug.SplinePathDebugger
-import work.lclpnet.ap2.impl.util.handler.VisibilityHandler
 import work.lclpnet.ap2.impl.util.math.MathUtil
 import work.lclpnet.ap2.impl.util.movement.SimpleMovementBlocker
 import work.lclpnet.ap2.impl.util.world.ChunkPersistence
@@ -52,9 +52,7 @@ import work.lclpnet.game.map.GameMap
 import work.lclpnet.game.map.spawnYaw
 import work.lclpnet.kibu.access.misc.DamageTrackerAccess
 import work.lclpnet.kibu.hook.entity.EntityHealthCallback
-import work.lclpnet.kibu.hook.entity.PlayerInteractionHooks
 import work.lclpnet.kibu.hook.util.OnGroundDetector
-import work.lclpnet.kibu.hook.util.PlayerUtils
 import work.lclpnet.kibu.translate.text.FormatWrapper.styled
 import java.util.*
 import kotlin.math.floor
@@ -90,7 +88,6 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
     private var pathEliminationDistance = 30.0
     private var maxScore = Double.NEGATIVE_INFINITY
     private var checkForCompletion = false
-    private var itemUseAllowed = false
     private lateinit var kitHandler: KitHandler
     private lateinit var progressObjective: Objective
 
@@ -109,9 +106,9 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
         blockMovement()
         setupScoreboard()
 
-        val visibilityHandler = commons().addVisibilityChanger(commons().noCollision())
+        commons().addVisibilityChanger(commons().noCollision())
 
-        setupKits(visibilityHandler)
+        setupKits()
 
         useGameRules {
             set(GameRules.FALL_DAMAGE, false)
@@ -169,31 +166,13 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
         }
     }
 
-    private fun setupKits(visibilityHandler: VisibilityHandler) {
+    private fun setupKits() {
         kitHandler = KitHandler.create(gameHandle, level) { kitHandle ->
             listOf(
                 LeapKit(kitHandle),
                 EnderPearlKit(kitHandle, path),
                 WindChargeKit(kitHandle)
             )
-        }
-
-        PlayerInteractionHooks.USE_ITEM.registerWith(gameHandle.hooks) { _player, _, hand ->
-            val player = _player as? ServerPlayer ?: return@registerWith InteractionResult.PASS
-
-            val stack = player.getItemInHand(hand)
-
-            if (itemUseAllowed || kitHandler.isKitSelector(stack) || visibilityHandler.isVisibilityChanger(stack)) {
-                return@registerWith InteractionResult.PASS
-            }
-
-            if (stack.has(DataComponents.USE_COOLDOWN)) {
-                player.cooldowns.addCooldown(stack, 0)
-            }
-
-            PlayerUtils.syncPlayerItems(player)
-
-            InteractionResult.FAIL
         }
 
         kitHandler.setup()
@@ -327,6 +306,7 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
         }
 
         kitHandler.disableKitChanger()
+        kitHandler.enableItemUsage()
         kitHandler.selectKitItem()
 
         setupSmoothDeath()
@@ -337,7 +317,6 @@ class DragonEscapeInstance(gameHandle: MiniGameHandle, level: ServerLevel, map: 
         gameHandle.scheduler.interval(::tick, 1)
 
         startMs = milliTime()
-        itemUseAllowed = true
     }
 
     private fun setupSmoothDeath() {

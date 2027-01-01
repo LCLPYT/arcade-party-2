@@ -2,17 +2,12 @@ package work.lclpnet.ap2.game.killeporter
 
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
-import net.minecraft.core.component.DataComponents
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.Container
-import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResult
 import net.minecraft.world.damagesource.DamageTypes
-import net.minecraft.world.entity.player.Player
-import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.gamerules.GameRules
 import net.minecraft.world.level.material.Fluids
@@ -37,10 +32,8 @@ import work.lclpnet.ap2.util.useGameRules
 import work.lclpnet.gaco.ds.WeightedList
 import work.lclpnet.game.impl.prot.ProtectionTypes
 import work.lclpnet.game.map.GameMap
-import work.lclpnet.kibu.hook.entity.PlayerInteractionHooks
 import work.lclpnet.kibu.hook.entity.ServerLivingEntityHooks
 import work.lclpnet.kibu.hook.level.BlockModificationHooks
-import work.lclpnet.kibu.hook.util.PlayerUtils
 import work.lclpnet.kibu.hook.util.PositionRotation
 import work.lclpnet.kibu.scheduler.Ticks
 import work.lclpnet.kibu.translate.text.FormatWrapper
@@ -63,7 +56,6 @@ class KilleporterInstance(
 ) : EliminationGameInstance(gameHandle, level, map) {
 
     var kitHandler: KitHandler? = null
-    var itemUseAllowed = false
     lateinit var lootContainerManager: LazyLootContainerManager
 
     init {
@@ -117,8 +109,7 @@ class KilleporterInstance(
 
     override fun go() {
         kitHandler?.disableKitChanger()
-
-        itemUseAllowed = true
+        kitHandler?.enableItemUsage()
 
         useGameRules {
             set(GameRules.ADVANCE_TIME, true)
@@ -206,23 +197,6 @@ class KilleporterInstance(
 
         kitHandler?.manager?.modifyOptions {
             it.withKitSelectorSlot(8)
-        }
-
-        PlayerInteractionHooks.USE_ITEM.registerWith(hooks) { player: Player, _: Level, hand: InteractionHand ->
-            if (player !is ServerPlayer) return@registerWith InteractionResult.PASS
-
-            val stack = player.getItemInHand(hand)
-
-            if (itemUseAllowed || kitHandler!!.isKitSelector(stack)) {
-                return@registerWith InteractionResult.PASS
-            }
-
-            if (stack.has(DataComponents.USE_COOLDOWN)) {
-                player.cooldowns.addCooldown(stack, 0)
-            }
-
-            PlayerUtils.syncPlayerItems(player)
-            InteractionResult.FAIL
         }
 
         kitHandler?.setup()

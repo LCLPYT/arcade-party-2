@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import work.lclpnet.ap2.api.util.action.Action;
-import work.lclpnet.ap2.api.util.heads.PlayerHead;
+import work.lclpnet.ap2.util.heads.PlayerHead;
 import work.lclpnet.ap2.impl.map.MapUtil;
 import work.lclpnet.ap2.impl.map.PropertyUtil;
 import work.lclpnet.ap2.impl.util.ApRegistries;

@@ -14,11 +14,12 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener
 import net.minecraft.world.entity.Marker
 import work.lclpnet.ap2.ApConstants.identifier
 import work.lclpnet.ap2.api.actor.*
-import work.lclpnet.ap2.api.util.heads.PlayerHead
+import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.ap2.core.type.ActorManagerAccess
 import work.lclpnet.ap2.core.type.ApMarkerEntity
 import work.lclpnet.ap2.impl.resource.ApResources
 import work.lclpnet.ap2.impl.util.ApRegistries
+import work.lclpnet.ap2.util.skin.SignedSkin
 import work.lclpnet.kibu.hook.entity.ServerEntityHooks
 import java.util.function.Consumer
 
@@ -83,6 +84,7 @@ class ArcadePartyInit : ModInitializer {
 
     private fun registerDynamicRegistries() {
         DynamicRegistries.register(ApRegistries.PLAYER_HEAD, PlayerHead.CODEC)
+        DynamicRegistries.register(ApRegistries.SKIN, SignedSkin.CODEC)
     }
 
     companion object {

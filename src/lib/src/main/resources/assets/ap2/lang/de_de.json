@@ -58,6 +58,7 @@
   "ap2.gain_kill": "+%s Kill",
   "ap2.game.remaining": "%s Spieler übrig",
   "ap2.game.remaining_single": "%s Spieler übrig",
+  "ap2.game.survived": "%s überlebt",
   "ap2.pvp.shot_by": "%s wurde von %s erschossen",
   "ap2.pvp.killed_by": "%s wurde von %s getötet",
   "ap2.your_team": "Dein Team",
@@ -126,5 +127,8 @@
   "ap2.status.game_over": "Game Over",
   "ap2.playing_on": "Spiel auf %s",
   "game.ap2.title": "ArcadeParty",
-  "game.ap2.reached_checkpoint": "Checkpoint erreicht"
+  "game.ap2.reached_checkpoint": "Checkpoint erreicht",
+  "kit.leap": "Sprung-Axt",
+  "kit.leap.description": "Erhalte eine Axt, welche dich in Blickrichtung hechten lässt, sobald du sie einsetzt.",
+  "kit.leap.hint": "Lässt dich in Blickrichtung hechten sobald du sie einsetzt."
 }

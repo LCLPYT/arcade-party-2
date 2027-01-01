@@ -26,7 +26,7 @@ import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.world.scores.Team
 import work.lclpnet.ap2.ApConstants
 import work.lclpnet.ap2.api.music.WeightedSong
-import work.lclpnet.ap2.api.util.heads.PlayerHead
+import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.hooks
 import work.lclpnet.ap2.ext.mc.isIn
 import work.lclpnet.ap2.ext.mc.isOf

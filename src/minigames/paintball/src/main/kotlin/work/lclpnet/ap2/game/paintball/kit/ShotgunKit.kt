@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.game.paintball.kit
 
 import net.minecraft.core.RegistryAccess
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -22,7 +23,7 @@ class ShotgunKit(handle: KitHandle, paintGunManager: PaintGunManager) : PaintGun
     paintGunManager = paintGunManager
 ) {
 
-    override fun createItemStack(manager: RegistryAccess): ItemStack {
+    override fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack {
         val stack = ItemHelper.getLeatherArmor(item, 0x1fd122)
         configureItemStack(stack)
         return stack

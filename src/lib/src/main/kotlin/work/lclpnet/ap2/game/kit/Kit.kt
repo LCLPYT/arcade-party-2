@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack
 interface Kit {
     fun id(): String
 
-    fun createItemStack(manager: RegistryAccess): ItemStack
+    fun createItemStack(manager: RegistryAccess, viewer: ServerPlayer): ItemStack
 
     fun init(options: KitOptions) {}
 

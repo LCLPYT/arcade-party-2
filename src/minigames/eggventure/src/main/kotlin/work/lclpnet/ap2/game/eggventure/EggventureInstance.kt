@@ -17,7 +17,6 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.Display
 import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
@@ -33,8 +32,9 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria
 import org.joml.Matrix4f
 import work.lclpnet.ap2.api.stats.CommonStats
 import work.lclpnet.ap2.api.stats.Stat
-import work.lclpnet.ap2.api.util.heads.PlayerHead
+import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.hooks
+import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.ext.mc.isOf
 import work.lclpnet.ap2.ext.mc.textureDiffuseColor
 import work.lclpnet.ap2.ext.players
@@ -117,13 +117,15 @@ class EggventureInstance(
 
         for (player in gameHandle.participants) {
             val variant = variants[random.nextInt(variants.size)]
-            player.setItemSlot(EquipmentSlot.HEAD, variant.createStack())
 
             val color = colors.getValue(player.uuid).textureDiffuseColor
 
-            player.setItemSlot(EquipmentSlot.CHEST, ItemHelper.getLeatherArmor(Items.LEATHER_CHESTPLATE, color))
-            player.setItemSlot(EquipmentSlot.LEGS, ItemHelper.getLeatherArmor(Items.LEATHER_LEGGINGS, color))
-            player.setItemSlot(EquipmentSlot.FEET, ItemHelper.getLeatherArmor(Items.LEATHER_BOOTS, color))
+            player.equipArmor(
+                variant.createStack(),
+                ItemHelper.getLeatherArmor(Items.LEATHER_CHESTPLATE, color),
+                ItemHelper.getLeatherArmor(Items.LEATHER_LEGGINGS, color),
+                ItemHelper.getLeatherArmor(Items.LEATHER_BOOTS, color),
+            )
         }
 
         val scoreboardManager = gameHandle.scoreboardManager

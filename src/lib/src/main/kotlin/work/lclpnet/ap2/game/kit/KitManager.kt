@@ -69,4 +69,6 @@ class KitManager(kits: List<Kit>) : KitReadView {
 
     @Synchronized
     fun byId(id: String): Kit? = kitById[id]
+
+    inline fun <reified T : Kit> get(): T = kits.firstNotNullOf { it as? T }
 }

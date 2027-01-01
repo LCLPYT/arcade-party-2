@@ -171,8 +171,8 @@ public class ItemHelper {
                 .map(Pair::getFirst);
     }
 
-    public static @NotNull ItemStack getLeatherArmor(Item leatherChestplate, int color) {
-        ItemStack chestPlate = new ItemStack(leatherChestplate);
+    public static @NotNull ItemStack getLeatherArmor(Item item, int color) {
+        ItemStack chestPlate = new ItemStack(item);
 
         chestPlate.set(DYED_COLOR, new DyedItemColor(color));
         chestPlate.set(TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DYED_COLOR, true));

@@ -27,7 +27,9 @@ open class PaintGunKit(
 
     override fun init(options: KitOptions) {
         PlayerInteractionHooks.USE_ITEM.registerWith(handle.hooks) { player, _, hand ->
-            if (player !is ServerPlayer) return@registerWith InteractionResult.PASS
+            if (player !is ServerPlayer || !handle.mayUseItems(player)) {
+                return@registerWith InteractionResult.PASS
+            }
 
             val stack = player.getItemInHand(hand)
 

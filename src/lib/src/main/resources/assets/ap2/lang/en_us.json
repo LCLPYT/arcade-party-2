@@ -58,6 +58,7 @@
   "ap2.gain_kill": "+%s kill",
   "ap2.game.remaining": "%s players remaining",
   "ap2.game.remaining_single": "%s player remaining",
+  "ap2.game.survived": "survived %s",
   "ap2.pvp.shot_by": "%s was shot by %s",
   "ap2.pvp.killed_by": "%s was killed by %s",
   "ap2.your_team": "Your Team",
@@ -126,5 +127,8 @@
   "ap2.status.game_over": "Game Over",
   "ap2.playing_on": "Playing on %s",
   "game.ap2.title": "ArcadeParty",
-  "game.ap2.reached_checkpoint": "Checkpoint reached"
+  "game.ap2.reached_checkpoint": "Checkpoint reached",
+  "kit.leap": "Leap-Axe",
+  "kit.leap.description": "Get an axe that leaps you in the current looking direction when used.",
+  "kit.leap.hint": "Use to leap in the direction you are current looking in."
 }

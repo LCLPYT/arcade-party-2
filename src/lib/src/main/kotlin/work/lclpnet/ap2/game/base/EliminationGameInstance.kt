@@ -22,6 +22,7 @@ import work.lclpnet.ap2.game.util.GameStartSequence
 import work.lclpnet.ap2.game.util.useDataContainer
 import work.lclpnet.ap2.game.util.whenBelowCriticalHeight
 import work.lclpnet.ap2.impl.game.GameCommons
+import work.lclpnet.ap2.impl.util.TimeHelper
 import work.lclpnet.ap2.impl.util.bossbar.DynamicTranslatedBossBar
 import work.lclpnet.game.map.GameMap
 import work.lclpnet.kibu.hook.entity.EntityHealthCallback
@@ -42,6 +43,7 @@ abstract class EliminationGameInstance(
     private var teleportEliminated = true
     private var survivalStart: Instant? = null
     private var survivalStats: FFAStatsManager? = null
+    private var survivalTimeDetail = false
 
     override fun configureStartup(sequence: GameStartSequence) {
         sequence.beforeGo { next ->
@@ -57,7 +59,14 @@ abstract class EliminationGameInstance(
         recordSurvivalTime(player)
 
         // make sure the player is tracked as eliminated
-        data.add(player)
+        data.add(player, survivalDetail())
+
+        if (survivalTimeDetail) {
+            // add the winner with detail before super, which would add them without one
+            gameHandle.participants.singleOrNull()?.let { winner ->
+                data.add(winner, survivalDetail())
+            }
+        }
 
         if (remainingDisplay != null) {
             val [key, args] = remainingTitle()
@@ -138,8 +147,11 @@ abstract class EliminationGameInstance(
         }
     }
 
+    override fun eliminateAll(players: Iterable<ServerPlayer>) =
+        eliminateAll(players) { gameHandle.deathMessages.eliminated(it) }
+
     @Synchronized
-    override fun eliminateAll(players: Iterable<ServerPlayer>) {
+    protected fun eliminateAll(players: Iterable<ServerPlayer>, message: (ServerPlayer) -> TranslatedText) {
         val toEliminate = mutableSetOf<ServerPlayer>()
 
         for (player in players) {
@@ -149,12 +161,12 @@ abstract class EliminationGameInstance(
             onEliminated(player)
 
             if (eliminatedMessages) {
-                gameHandle.deathMessages.eliminated(player).sendTo(PlayerLookup.all(server))
+                message(player).sendTo(PlayerLookup.all(server))
             }
         }
 
         // mark all players as eliminated at the same moment
-        data.addAll(toEliminate)
+        data.addAll(toEliminate, survivalDetail())
 
         for (player in toEliminate) {
             gameHandle.participants.remove(player)
@@ -208,6 +220,30 @@ abstract class EliminationGameInstance(
         }
     }
 
+    /**
+     * Displays the time each player survived as detail in the game results.
+     *
+     * The timer starts when the game begins, just like in [trackSurvivalTime], but doesn't require it.
+     */
+    protected fun useSurvivalTimeDetail() {
+        survivalTimeDetail = true
+    }
+
+    private fun survivalDetail(): TranslatedText? {
+        if (!survivalTimeDetail) return null
+
+        val seconds = survivedSeconds() ?: return null
+        val translations = gameHandle.translations
+
+        return translations.translateText("ap2.game.survived", TimeHelper.formatTime(translations, seconds))
+    }
+
+    private fun survivedSeconds(): Int? {
+        val start = survivalStart ?: return null
+
+        return (Clock.System.now() - start).inWholeSeconds.toInt()
+    }
+
     private fun recordRemainingSurvivalTime() {
         for (player in players()) {
             recordSurvivalTime(player)
@@ -215,10 +251,9 @@ abstract class EliminationGameInstance(
     }
 
     private fun recordSurvivalTime(player: ServerPlayer) {
-        if (survivalStats == null || survivalStart == null) return
+        val stats = survivalStats ?: return
+        val seconds = survivedSeconds() ?: return
 
-        val elapsedMillis = Clock.System.now().toEpochMilliseconds() - survivalStart!!.toEpochMilliseconds()
-
-        survivalStats!!.set(player, CommonStats.TimeSurvived, (elapsedMillis / 1000L).toInt())
+        stats.set(player, CommonStats.TimeSurvived, seconds)
     }
 }

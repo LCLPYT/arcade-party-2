@@ -1,6 +1,7 @@
 package work.lclpnet.ap2.game.apocalypse_survival
 
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.Entity
@@ -106,7 +107,7 @@ class ApocalypseSurvivalInstance(gameHandle: MiniGameHandle, level: ServerLevel,
         runEveryTick { tick() }
     }
 
-    override fun participantRemoved(player: net.minecraft.server.level.ServerPlayer) {
+    override fun participantRemoved(player: ServerPlayer) {
         targetManager.removeParticipant(player)
 
         val translations = gameHandle.translations
