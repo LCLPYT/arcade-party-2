@@ -26,5 +26,6 @@
   "shadow_demon.died_with_shadow": "%s ist an seinem Schatten %s gestorben",
   "shadow_demon.no_players": "Es gibt keine anderen Spieler...",
   "fighter.trident": "Drachendreizack",
-  "stat.times_targeted": "Von Drachen anvisiert"
+  "stat.times_targeted": "Von Drachen anvisiert",
+  "stat.dragons_scared_off": "Drachen verjagt"
 }

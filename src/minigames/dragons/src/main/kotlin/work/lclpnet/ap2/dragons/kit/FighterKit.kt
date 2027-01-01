@@ -10,7 +10,10 @@ import net.minecraft.world.entity.projectile.arrow.ThrownTrident
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.Enchantments
+import work.lclpnet.ap2.api.stats.CommonStats.DamageDealt
+import work.lclpnet.ap2.api.stats.FFAStatsManager
 import work.lclpnet.ap2.dragons.DragonController
+import work.lclpnet.ap2.dragons.DragonsScaredOff
 import work.lclpnet.ap2.ext.mc.clearArmor
 import work.lclpnet.ap2.ext.mc.enchant
 import work.lclpnet.ap2.ext.mc.equipUnbreakableArmor
@@ -26,6 +29,7 @@ import work.lclpnet.kibu.hook.entity.EntityRemovedCallback
 class FighterKit(
     handle: KitHandle,
     private val dragonController: DragonController,
+    private val stats: FFAStatsManager,
 ) : SingleItemKit(handle, ID, Items.TRIDENT, 1) {
 
     private lateinit var options: KitOptions
@@ -35,12 +39,17 @@ class FighterKit(
 
         restrictItemUse()
 
-        EntityDamageCallback.HOOK.registerWith(handle.hooks) { entity, source, _ ->
+        EntityDamageCallback.HOOK.registerWith(handle.hooks) { entity, source, amount ->
             val attacker = source.entity
 
             if (entity is EnderDragon && canDamageDragons(attacker)) {
                 val player = attacker as ServerPlayer
-                dragonController.abortAttack(entity, player)
+
+                stats.modify(player, DamageDealt) { it + amount.coerceAtMost(entity.health) }
+
+                if (dragonController.abortAttack(entity, player)) {
+                    stats.increment(player, DragonsScaredOff)
+                }
 
                 if (player.health < 6f) {
                     player.heal((6f - player.health).coerceAtMost(2f))

@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon
 import net.minecraft.world.level.gamerules.GameRules
+import work.lclpnet.ap2.api.stats.CommonStats.DamageDealt
 import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
 import work.lclpnet.ap2.api.stats.CommonStats.TimeSurvived
 import work.lclpnet.ap2.api.stats.Stat
@@ -30,6 +31,7 @@ import java.util.*
 import kotlin.time.Duration.Companion.seconds
 
 val TimesTargeted = Stat("times_targeted", 0)
+val DragonsScaredOff = Stat("dragons_scared_off", 0)
 
 class DragonsInstance(
     gameHandle: MiniGameHandle,
@@ -50,7 +52,7 @@ class DragonsInstance(
     private val skinManager = SkinManager.setup(gameHandle)
 
     val stats = useFFAStats(winManager, listOf(
-        TimeSurvived, TimesTargeted, DistanceMoved
+        TimeSurvived, TimesTargeted, DistanceMoved, DamageDealt, DragonsScaredOff
     ))
 
     val dragonController = DragonController(
@@ -69,7 +71,7 @@ class DragonsInstance(
             FlasherKit(kitHandle, dragonController),
             NinjaKit(kitHandle, vanishManager) { player -> playerColors[player.uuid] },
             TankKit(kitHandle),
-            FighterKit(kitHandle, dragonController),
+            FighterKit(kitHandle, dragonController, stats),
             ShadowDemonKit(kitHandle, skinManager, players()),
         )
     }

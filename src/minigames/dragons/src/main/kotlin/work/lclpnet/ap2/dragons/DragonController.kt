@@ -74,13 +74,18 @@ class DragonController(
         attractors.remove(attractor)
     }
 
-    /** Makes the dragon give up its current attack, if it is targeting the given player. */
-    fun abortAttack(dragon: EnderDragon, target: ServerPlayer) {
-        val managed = dragons.firstOrNull { it.entity === dragon } ?: return
+    /**
+     * Makes the dragon give up its current attack, if it is targeting the given player.
+     * @return Whether an attack was aborted.
+     */
+    fun abortAttack(dragon: EnderDragon, target: ServerPlayer): Boolean {
+        val managed = dragons.firstOrNull { it.entity === dragon } ?: return false
 
-        if ((managed.action as? TargetingAction)?.target == target) {
-            managed.action = circle()
-        }
+        if ((managed.action as? TargetingAction)?.target != target) return false
+
+        managed.action = circle()
+
+        return true
     }
 
     fun tick() {
