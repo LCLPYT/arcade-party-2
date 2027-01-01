@@ -2,8 +2,6 @@ package work.lclpnet.ap2.game.button_master
 
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
-import net.minecraft.core.component.DataComponents
-import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -14,20 +12,13 @@ import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.DyeColor
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
-import net.minecraft.world.item.equipment.trim.ArmorTrim
-import net.minecraft.world.item.equipment.trim.TrimMaterials
-import net.minecraft.world.item.equipment.trim.TrimPatterns
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.scores.Team
 import work.lclpnet.ap2.*
 import work.lclpnet.ap2.api.stats.CommonStats.DistanceMoved
-import work.lclpnet.ap2.util.heads.PlayerHead
 import work.lclpnet.ap2.ext.*
-import work.lclpnet.ap2.ext.mc.equipArmor
 import work.lclpnet.ap2.ext.mc.isIn
 import work.lclpnet.ap2.ext.mc.resetAttribute
 import work.lclpnet.ap2.ext.mc.setAttribute
@@ -43,6 +34,8 @@ import work.lclpnet.ap2.impl.util.SoundHelper
 import work.lclpnet.ap2.impl.util.movement.SimpleMovementBlocker
 import work.lclpnet.ap2.util.scene.ApSceneRenderer
 import work.lclpnet.ap2.util.scene.PlayerMountContext
+import work.lclpnet.ap2.util.skin.SignedSkin
+import work.lclpnet.ap2.util.skin.SkinManager
 import work.lclpnet.gaco.dynamic_entities.DynamicEntityManager
 import work.lclpnet.gaco.math.BlockFace
 import work.lclpnet.gaco.scene.MountContext
@@ -67,8 +60,8 @@ const val DEBUG_BUTTON_POSITION = false
 val EJECT_MAX_TIME = 15.seconds
 val BUTTON_REVEAL_TIME = 45.seconds
 
-val ASTRONAUT_HEAD: ResourceKey<PlayerHead> = ResourceKey.create(
-    ApRegistries.PLAYER_HEAD,
+val ASTRONAUT_SKIN: ResourceKey<SignedSkin> = ResourceKey.create(
+    ApRegistries.SKIN,
     ApConstants.identifier("astronaut")
 )
 
@@ -100,6 +93,7 @@ class ButtonMasterInstance(
     val dynamicEntityManager = DynamicEntityManager(level)
     val capsules = ButtonMasterCapsules(level, mapSchema, capsuleSchematic, commons())
     val buttonPositions = ButtonPositions(level, map, mapSchema, commons(), gameHandle)
+    val skinManager = SkinManager.setup(gameHandle)
 
     private var escapesRecorded = false
     var currentButtonMarker: Object3d? = null
@@ -123,8 +117,13 @@ class ButtonMasterInstance(
         movementBlocker.init(gameHandle.hooks)
 
         setupTeam()
-        equipPlayers()
         closeWall()
+
+        val skin = level.registryAccess().lookupOrThrow(ApRegistries.SKIN).getValueOrThrow(ASTRONAUT_SKIN)
+
+        for (player in players()) {
+            skinManager.setSkin(player, skin)
+        }
     }
 
     private fun closeWall() {
@@ -137,37 +136,6 @@ class ButtonMasterInstance(
 
                 wallBlocks.setBlockState(pos, wallState)
             }
-        }
-    }
-
-    private fun equipPlayers() {
-        val trimPatterns = level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN)
-        val trimMaterials = level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL)
-
-        val silenceTrim = trimPatterns.getOrThrow(TrimPatterns.SILENCE)
-        val wildTrim = trimPatterns.getOrThrow(TrimPatterns.WILD)
-
-        val quartz = trimMaterials.getOrThrow(TrimMaterials.QUARTZ)
-
-        val chestplate = ItemStack(Items.NETHERITE_CHESTPLATE)
-        chestplate.set(DataComponents.TRIM, ArmorTrim(quartz, silenceTrim))
-
-        val leggings = ItemStack(Items.NETHERITE_LEGGINGS)
-        leggings.set(DataComponents.TRIM, ArmorTrim(quartz, silenceTrim))
-
-        val boots = ItemStack(Items.NETHERITE_BOOTS)
-        boots.set(DataComponents.TRIM, ArmorTrim(quartz, wildTrim))
-
-        val head = level.registryAccess().lookupOrThrow(ApRegistries.PLAYER_HEAD)
-            .getValueOrThrow(ASTRONAUT_HEAD).createStack()
-
-        for (player in players()) {
-            player.equipArmor(
-                head.copy(),
-                chestplate.copy(),
-                leggings.copy(),
-                boots.copy(),
-            )
         }
     }
 

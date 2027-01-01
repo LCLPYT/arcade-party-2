@@ -92,8 +92,6 @@ class DragonsInstance(
         trackSurvivalTime(stats)
         useSurvivalTimeDetail()
 
-        winManager.addListener(skinManager::destroy)
-
         useGameRules {
             set(GameRules.MOB_GRIEFING, true)
         }
